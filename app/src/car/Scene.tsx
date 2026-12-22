@@ -7,6 +7,7 @@ import { carOf, type CarSpec } from "../cars";
 import { Car, modelUrl } from "./Car";
 import { fogRange, refit, retune, sharpnessFor } from "./framing";
 import { Hotspots, type SpotId } from "./Hotspots";
+import { dprFor, useMode } from "./quality";
 import type { Lights } from "./lamps";
 import { OPENINGS, type OpeningId } from "./openings";
 import { ReelCamera } from "./ReelCamera";
@@ -160,6 +161,7 @@ export default function Scene({ stage, build, original, shot, still, onGrab, ope
     if (resting) preloadGuests();
   }, [resting]);
   const [sharpness, setSharpness] = useState(() => sharpnessFor(window.devicePixelRatio));
+  const mode = useMode((s) => s.mode);
 
   return (
     <>
@@ -168,9 +170,9 @@ export default function Scene({ stage, build, original, shot, still, onGrab, ope
           Carregando o carro
         </p>
       )}
-      <Canvas shadows="percentage" dpr={sharpness.now} camera={{ fov: FOV, near: 0.1, far: 700 }}>
+      <Canvas shadows="percentage" dpr={dprFor(mode, sharpness)} camera={{ fov: FOV, near: 0.1, far: 700 }}>
         {/* só mede depois de o carro carregar: a espera pareceria lentidão */}
-        {ready && <PerformanceMonitor bounds={PACE} onDecline={() => setSharpness((s) => retune(s, false))} onIncline={() => setSharpness((s) => retune(s, true))} />}
+        {ready && mode === "auto" && <PerformanceMonitor bounds={PACE} onDecline={() => setSharpness((s) => retune(s, false))} onIncline={() => setSharpness((s) => retune(s, true))} />}
         <CameraRig car={car} shot={shot} still={still} away={resting} haze={STAGES[stage].fog} onGrab={onGrab} />
         {reel !== null && <ReelCamera car={car} n={reel} still={still} haze={STAGES[stage].fog} onEnd={onTakeEnd} />}
         <Suspense fallback={null}>

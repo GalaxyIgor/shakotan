@@ -65,12 +65,12 @@ const DEVELOP = /* glsl */ `
 
 /** A lente: desenha a cena em alta faixa de luz, soma o brilho em volta das lâmpadas e revela a imagem. */
 export class Lens {
-  private scene = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  private scene: WebGLRenderTarget;
   private mips = Array.from({ length: LEVELS }, () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false }));
   private down = pass(DOWN, { tMap: { value: null }, uTexel: { value: new Vector2() }, uFrom: { value: 0 } });
   private up = pass(UP, { tMap: { value: null }, uTexel: { value: new Vector2() } }, true);
   private develop = pass(DEVELOP, {
-    tMap: { value: this.scene.texture },
+    tMap: { value: null },
     tBloom: { value: this.mips[0].texture },
     uTime: clock,
     uShadows: { value: new Color() },
@@ -84,6 +84,11 @@ export class Lens {
   });
   private quad = new FullScreenQuad();
   private from = 1;
+
+  /** `samples`: amostras por ponto para suavizar as bordas; 0 desliga. */
+  constructor(samples: number) {
+    this.scene = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
+  }
 
   /** 0 é preto, 1 é a imagem inteira: usado na troca de cenário. */
   set fade(v: number) {

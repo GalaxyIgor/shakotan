@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 import { AdditiveBlending, type BufferGeometry, type Group, type PointLight, type ShaderMaterial, type Texture } from "three";
 import { asphalt, type Ground } from "../shaders/asphalt";
 import { clock } from "../shaders/glsl";
+import { useQuality } from "../quality";
 import { Lens } from "../shaders/lens";
 import { skyMaterial, type SkyLook } from "../shaders/sky";
 import { FLAT } from "./bake";
@@ -14,14 +15,15 @@ type FloorProps = { size: [number, number]; color: string; ground: Ground; rough
 /** Chão de asfalto. Só espelha o carro onde `ground.mirror` pede: cada espelho desenha a cena de novo. */
 export function Floor({ size, color, ground, roughness = 0.94, blur = [220, 60], at = [0, 0, 0] }: FloorProps) {
   const { wet, rain, mirror, grain } = ground;
-  const surface = useMemo(() => asphalt({ wet, rain, mirror, grain }), [wet, rain, mirror, grain]);
+  const shine = useQuality().mirror ? mirror : 0;
+  const surface = useMemo(() => asphalt({ wet, rain, mirror: shine, grain }), [wet, rain, shine, grain]);
   return (
     <mesh rotation={FLAT} position={at} receiveShadow>
       <planeGeometry args={size} />
-      {mirror ? (
-        <MeshReflectorMaterial resolution={512} blur={blur} mixBlur={1} mixStrength={mirror} roughness={roughness} color={color} {...surface} />
+      {shine ? (
+        <MeshReflectorMaterial resolution={512} blur={blur} mixBlur={1} mixStrength={shine} roughness={roughness} color={color} {...surface} />
       ) : (
-        <meshStandardMaterial roughness={roughness} color={color} {...surface} />
+        <meshStandardMaterial key="matte" roughness={roughness} color={color} {...surface} />
       )}
     </mesh>
   );
@@ -122,13 +124,15 @@ export function flickerAt(seconds: number): number {
 /** As luzes de um cenário, sempre as mesmas: só mudam de lugar, cor e força. */
 export function Lights({ look }: { look: StageLook }) {
   const lamps = useRef<(PointLight | null)[]>([]);
+  const { shadow } = useQuality();
   useFrame(() => look.lamps.forEach((l, i) => l.flicker && lamps.current[i] && (lamps.current[i].intensity = l.power * flickerAt(clock.value))));
   return (
     <>
       {look.lamps.map((l, i) => (
         <pointLight key={i} ref={(el) => void (lamps.current[i] = el)} position={l.at} color={l.color} intensity={l.power} distance={l.reach} />
       ))}
-      <directionalLight position={look.sun.at} color={look.sun.color} intensity={look.sun.power} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-4.5} shadow-camera-right={4.5} shadow-camera-top={4.5} shadow-camera-bottom={-4.5} shadow-bias={-0.0004} shadow-normalBias={0.012} />
+      {/* a chave troca a luz junto com o tamanho: o mapa de sombra já criado não muda */}
+      <directionalLight key={shadow} position={look.sun.at} color={look.sun.color} intensity={look.sun.power} castShadow shadow-mapSize={[shadow, shadow]} shadow-camera-left={-4.5} shadow-camera-right={4.5} shadow-camera-top={4.5} shadow-camera-bottom={-4.5} shadow-bias={-0.0004} shadow-normalBias={0.012} />
     </>
   );
 }
@@ -138,7 +142,8 @@ const FADE = 0.45;
 export function Develop({ look, still }: { look: StageLook; still: boolean }) {
   const { gl, size } = useThree();
   const dpr = useThree((s) => s.viewport.dpr);
-  const lens = useMemo(() => new Lens(), []);
+  const { samples } = useQuality();
+  const lens = useMemo(() => new Lens(samples), [samples]);
   const shown = useRef(1);
   const first = useRef(true);
   useEffect(() => () => lens.dispose(), [lens]);

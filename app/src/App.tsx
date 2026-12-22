@@ -14,6 +14,7 @@ import { Dock, tabsOf, type Section } from "./ui/Dock";
 import { Icon } from "./ui/Icon";
 import { List } from "./ui/List";
 import { Reel } from "./ui/Reel";
+import { Settings } from "./ui/Settings";
 import { Total } from "./ui/Total";
 import { useCamera } from "./ui/useCamera";
 import { useReel } from "./ui/useReel";
@@ -69,6 +70,7 @@ export default function App() {
   const [original, setOriginal] = useState(false);
   const [preview, setPreview] = useState<Build | null>(null);
   const [listing, setListing] = useState(false);
+  const [setting, setSetting] = useState(false);
   const [opened, setOpened] = useState<ReadonlySet<OpeningId>>(SHUT);
   const [lights, setLights] = useState(LIGHTS_OFF);
   const flip = useCallback((lamp: keyof Lights) => setLights((now) => ({ ...now, [lamp]: !now[lamp] })), []);
@@ -100,7 +102,7 @@ export default function App() {
     [car, open, flip],
   );
   const [ready, setReady] = useState(false);
-  const { take, waking, start, next } = useReel(car, ready, !still && !listing);
+  const { take, waking, start, next } = useReel(car, ready, !still && !listing && !setting);
   const resting = take !== null;
   // quem segurava "Ver original" solta o dedo já no modo descanso, onde o botão não escuta
   useEffect(() => {
@@ -134,6 +136,9 @@ export default function App() {
         <header>
           <Cars />
           <Total />
+          <button type="button" className="gear" aria-label="Configurações" title="Configurações" onClick={() => setSetting(true)}>
+            <Icon name="gear" />
+          </button>
         </header>
         <div className="stages" role="group" aria-label="Cenários">
           {STAGE_IDS.map((id) => (
@@ -195,6 +200,7 @@ export default function App() {
       <Dock section={section} open={open} preview={setPreview} />
       {(resting || waking) && <Reel car={car} place={STAGES[place].label} waking={!resting} />}
       {listing && <List onClose={() => setListing(false)} />}
+      {setting && <Settings onClose={() => setSetting(false)} />}
     </main>
   );
 }

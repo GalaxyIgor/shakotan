@@ -1,4 +1,4 @@
-/** Ícones de traço, 24x24. Só aparecem em tela de celular; o texto do botão continua sendo o nome dele. */
+/** Ícones de traço, 24x24. Só aparecem em tela de celular, fora a engrenagem; o texto do botão continua sendo o nome dele. */
 const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
 const PATHS = {
@@ -20,6 +20,7 @@ const PATHS = {
   wheels: `${circle(12, 12, 9)} ${circle(12, 12, 2.5)} M12 3v6.5 M12 14.5V21 M3 12h6.5 M14.5 12H21`,
   stance: "M12 3v10 M8 9l4 4 4-4 M3 17h18 M7 21h10",
   paint: "M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z",
+  gear: `${circle(12, 12, 3)} ${circle(12, 12, 7)} M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9L7 7 M17 17l2.1 2.1 M19.1 4.9L17 7 M7 17l-2.1 2.1`,
   exhaust: `M2 10h11v7H2z ${circle(17, 13.5, 3.5)} M20 8l2-2 M17 7V4`,
 };
 

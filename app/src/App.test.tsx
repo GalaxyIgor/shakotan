@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { vi } from "vitest";
 import type { Build } from "./build/catalog";
 import { encode } from "./build/link";
+import { useMode } from "./car/quality";
 
 const state = vi.hoisted(() => ({ fail: false, retries: 0 }));
 vi.mock("./car/Scene", () => ({
@@ -65,6 +66,7 @@ const list = () => {
 
 beforeEach(() => {
   window.localStorage.clear();
+  useMode.setState({ mode: "auto" });
   Object.assign(state, { fail: false, retries: 0 });
   openLink("");
 });
@@ -481,5 +483,37 @@ describe("modo descanso", () => {
     rest();
     openLink("#1.r34");
     expect(resting()).toBe(false);
+  });
+});
+
+describe("configurações", () => {
+  const openSettings = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Configurações" }));
+    return within(screen.getByRole("dialog", { name: "Configurações" }));
+  };
+  const radio = (name: RegExp) => screen.getByRole<HTMLInputElement>("radio", { name });
+
+  test("abre no modo automático e guarda a escolha no aparelho, fora do link", () => {
+    render(<App />);
+    const hash = window.location.hash;
+    const panel = openSettings();
+    expect(radio(/^Automático/).checked).toBe(true);
+    fireEvent.click(radio(/^Leve/));
+    expect(radio(/^Leve/).checked).toBe(true);
+    expect(useMode.getState().mode).toBe("light");
+    expect(window.localStorage.getItem("shakotan.desempenho")).toBe("light");
+    expect(window.location.hash).toBe(hash);
+    fireEvent.click(panel.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    openSettings();
+    expect(radio(/^Leve/).checked).toBe(true);
+  });
+
+  test("o modo descanso não entra com as configurações abertas", () => {
+    vi.useFakeTimers();
+    render(<App />);
+    openSettings();
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(screen.getByTestId("cena").dataset.tomada).toBe("");
   });
 });

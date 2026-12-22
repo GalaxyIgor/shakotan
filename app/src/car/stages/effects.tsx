@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, ShaderMaterial, type Texture } from "three";
 import type { V3 } from "./bake";
 import { clock, NOISE } from "../shaders/glsl";
+import { useQuality } from "../quality";
 
 const PLAIN = /* glsl */ `
   varying vec2 vUv;
@@ -52,7 +53,8 @@ export function Traffic({ at, turn, length }: { at: V3; turn: number; length: nu
 
 /** Camada só da câmera principal: a chuva não é desenhada de novo no espelho do chão. */
 const RAIN_LAYER = 1;
-export function Rain({ count = 1500 }: { count?: number }) {
+export function Rain() {
+  const { drops: count } = useQuality();
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     camera.layers.enable(RAIN_LAYER);
