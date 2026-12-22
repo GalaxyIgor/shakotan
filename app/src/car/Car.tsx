@@ -185,5 +185,10 @@ export function Car({ car, rain, build, original, still, opened, lights, spots, 
 
   useEffect(onReady, [onReady]);
 
-  return <primitive object={scene} onClick={click} />;
+  // o React esconde o que sai de cena; o modelo fica em cache, então quem leva o esconderijo é o grupo, novo a cada montagem
+  return (
+    <group onClick={click}>
+      <primitive object={scene} />
+    </group>
+  );
 }
