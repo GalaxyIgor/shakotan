@@ -287,12 +287,12 @@ export const pitBox = () =>
     7,
   );
 
-/** Painel de ferramentas da garagem, desenhado em branco na chapa preta. */
+/** Painel de ferramentas da garagem, desenhado em branco na chapa laranja. */
 export const pegboard = () =>
   sign(768, 320, (c, w, h) => {
-    c.fillStyle = "#1d1f22";
+    c.fillStyle = "#c4611a";
     c.fillRect(0, 0, w, h);
-    c.fillStyle = "#0b0b0c";
+    c.fillStyle = "#6e340c";
     for (let x = 14; x < w; x += 20) for (let y = 14; y < h; y += 20) c.fillRect(x, y, 3, 3);
     c.fillStyle = c.strokeStyle = "#c9ccd1";
     // chaves de boca, da maior para a menor

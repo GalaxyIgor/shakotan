@@ -74,7 +74,7 @@ export function Garage() {
           {[-3.4, 3.4].map((x) => (
             <mesh key={x} position={[x, H / 2, s * (L / 2 - 0.12)]}>
               <boxGeometry args={[0.34, H, 0.24]} />
-              <meshStandardMaterial color="#0c0c0d" roughness={0.7} />
+              <meshStandardMaterial color="#e8731a" roughness={0.7} />
             </mesh>
           ))}
         </group>
@@ -110,35 +110,38 @@ export function GarageLight() {
 
 const STEEL = "#8d9197";
 const BLACK = "#0c0c0d";
-/** Oficina: bancada com gavetas, carrinho, estante de rodas, compressor e pneus. Tudo em branco, preto e aço. */
+const RED = "#b81f26";
+const BLUE = "#1f5fbf";
+const WOOD = "#a8743f";
+/** Oficina: bancada com gavetas, carrinho, estante de rodas, compressor e pneus. */
 const TOOLS: Placed[] = [
   ...[0.145, 0.885, 1.625].flatMap((y, row) => [-1.3, -0.44, 0.44, 1.3].map((d, i): Placed => ({ id: "wheel", at: [-6.08, y, 4.4 + d], turn: Math.PI / 2, tint: ["#c3c7cc", "#e8e8e5", "#2b2d31"][(row + i) % 3] }))),
-  { id: "toolbox", at: [-5.6, 1.5], turn: Math.PI / 2, tint: "#e4e5e7" }, { id: "toolbox", at: [5.7, -1.2], turn: -Math.PI / 2, tint: "#17181a" },
+  { id: "toolbox", at: [-5.6, 1.5], turn: Math.PI / 2, tint: RED }, { id: "toolbox", at: [5.7, -1.2], turn: -Math.PI / 2, tint: BLUE },
   { id: "tires", at: [5.5, -5.4] }, { id: "tires", at: [4.7, -5.8] }, { id: "tires", at: [5.6, 5.6] },
-  { id: "stool", at: [-5.2, -1.6], tint: "#17181a" }, { id: "stool", at: [-5.1, 0.4], tint: "#e4e5e7" }, { id: "wheel", at: [5.3, -4.5], turn: -1.1, tint: "#e8e8e5" },
+  { id: "stool", at: [-5.2, -1.6], tint: RED }, { id: "stool", at: [-5.1, 0.4], tint: BLUE }, { id: "wheel", at: [5.3, -4.5], turn: -1.1, tint: "#e8e8e5" },
 ];
 const workshop = once(() => {
   const disc = new CylinderGeometry(1, 1, 1, 24);
   const bench = -2.2;
   return bake([
     // bancada
-    box([0.72, 0.07, 4.6], [-6.08, 0.94, bench], "#b9bcc1"),
+    box([0.72, 0.07, 4.6], [-6.08, 0.94, bench], WOOD),
     ...[-1.55, 0, 1.55].flatMap((d, i) => [
-      box([0.62, 0.86, 1.42], [-6.12, 0.47, bench + d], i === 1 ? "#dcdde0" : "#1b1c1f"),
+      box([0.62, 0.86, 1.42], [-6.12, 0.47, bench + d], i === 1 ? "#dcdde0" : RED),
       ...[0.2, 0.42, 0.64, 0.82].map((y) => box([0.03, 0.03, 1.2], [-5.8, y, bench + d], i === 1 ? BLACK : STEEL)),
     ]),
     // sobre a bancada: morsa, caixa e latas
     box([0.16, 0.2, 0.3], [-5.95, 1.07, bench - 1.7], STEEL),
-    box([0.34, 0.26, 0.5], [-6.1, 1.1, bench + 1.6], "#e8e8e5"),
+    box([0.34, 0.26, 0.5], [-6.1, 1.1, bench + 1.6], BLUE),
     ...[0.3, 0.44, 0.58, 0.76].map((d, i): Part => ({ geo: disc, scale: [0.05, 0.2 + (i % 2) * 0.05, 0.05], at: [-6.2, 1.08, bench + d], color: ["#e8e8e5", "#2b2d31", "#9a9da2", "#e8e8e5"][i] })),
     // estante com rodas
     ...[-1.75, 0, 1.75].map((d) => box([0.5, 2.3, 0.05], [-6.15, 1.15, 4.4 + d], STEEL)),
     ...[0.12, 0.86, 1.6].map((y) => box([0.5, 0.05, 3.5], [-6.15, y, 4.4], STEEL)),
     // compressor
-    { geo: disc, turn: [Math.PI / 2, 0, 0], scale: [0.26, 1, 0.26], at: [5.9, 0.42, -2.4], color: "#dfe0e2" },
+    { geo: disc, turn: [Math.PI / 2, 0, 0], scale: [0.26, 1, 0.26], at: [5.9, 0.42, -2.4], color: BLUE },
     box([0.3, 0.3, 0.42], [5.9, 0.82, -2.4], BLACK),
     // macaco e cavaletes ao lado da vaga
-    box([0.34, 0.1, 0.9], [4.9, 0.1, 1.3], "#dcdde0"),
+    box([0.34, 0.1, 0.9], [4.9, 0.1, 1.3], RED),
     box([0.04, 0.04, 0.9], [4.9, 0.42, 2.05], STEEL, { turn: [-0.7, 0, 0] }),
     // caibros do teto e eletrocalha
     ...[-6, -3, 0, 3, 6].map((z) => box([13, 0.24, 0.14], [0, 4.25, z], "#141517")),

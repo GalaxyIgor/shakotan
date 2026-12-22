@@ -6,8 +6,12 @@ type Paint = (c: Ctx, w: number, h: number, letters: boolean) => void;
 export type Sign = { map: CanvasTexture; letter: () => void };
 
 const FONT = '"Dela Gothic One", Impact, sans-serif';
-const WALL = "#17181a";
 const WHITE = "#f4f4f2";
+/** Cores da oficina: parede azul, listras de corrida e o amarelo de marcação de piso. */
+const WALL = "#14305e";
+const RED = "#d1232a";
+const YELLOW = "#ffc21a";
+const RACE = [YELLOW, "#ff7a1a", RED, WHITE];
 /** Inclinação dos cortes, igual à da interface (--slant). */
 const LEAN = Math.tan((16 * Math.PI) / 180);
 
@@ -51,11 +55,11 @@ export function fit(c: Ctx, text: string, x: number, y: number, w: number, h: nu
   c.restore();
 }
 
-/** Listras inclinadas, de grossa a fina. `x` é a borda esquerda embaixo. */
-export function slashes(c: Ctx, x: number, top: number, bottom: number, widths: number[], gap: number) {
-  c.fillStyle = WHITE;
+/** Listras inclinadas, de grossa a fina. `x` é a borda esquerda embaixo; `colors` se repete na ordem das listras. */
+export function slashes(c: Ctx, x: number, top: number, bottom: number, widths: number[], gap: number, colors = [WHITE]) {
   const lean = (bottom - top) * LEAN;
-  for (const w of widths) {
+  for (const [i, w] of widths.entries()) {
+    c.fillStyle = colors[i % colors.length];
     c.beginPath();
     c.moveTo(x, bottom);
     c.lineTo(x + lean, top);
@@ -88,8 +92,8 @@ export const sideWall = () =>
   sign(2048, 530, (c, w, h, letters) => {
     c.fillStyle = WALL;
     c.fillRect(0, 0, w, h);
-    slashes(c, 1630, 0, h, [120, 62, 26, 10], 34);
-    slashes(c, 60, 0, h, [10, 26, 62, 120], 34);
+    slashes(c, 1630, 0, h, [120, 62, 26, 10], 34, RACE);
+    slashes(c, 60, 0, h, [10, 26, 62, 120], 34, [...RACE].reverse());
     if (letters) fit(c, "車高短", 470, 34, 1110, 350, WHITE);
     age(c, w, h, 11);
   });
@@ -115,10 +119,10 @@ function slats(c: Ctx, w: number, h: number) {
 /** Porta de aço da frente, 6,4 × 3,5 m: placa de número, como na lateral de um carro de corrida. */
 export const numberDoor = () =>
   sign(1024, 560, (c, w, h, letters) => {
-    c.fillStyle = "#26282b";
+    c.fillStyle = RED;
     c.fillRect(0, 0, w, h);
-    slashes(c, 40, 0, h, [16, 40, 90], 30);
-    slashes(c, 690, 0, h, [90, 40, 16], 30);
+    slashes(c, 40, 0, h, [16, 40, 90], 30, [YELLOW]);
+    slashes(c, 690, 0, h, [90, 40, 16], 30, [YELLOW]);
     c.fillStyle = WHITE;
     c.fillRect(262, 24, 500, 330);
     c.strokeStyle = "#050505";
@@ -131,7 +135,7 @@ export const numberDoor = () =>
 /** Porta de trás: a frase da casa. */
 export const sloganDoor = () =>
   sign(1024, 560, (c, w, h, letters) => {
-    c.fillStyle = WHITE;
+    c.fillStyle = YELLOW;
     c.fillRect(0, 0, w, h);
     if (letters) {
       fit(c, "LARGO", 40, 34, 944, 170, "#050505");
@@ -154,7 +158,7 @@ function wear(c: Ctx, w: number, h: number, seed: number) {
 /** Zebra ao lado da vaga, como em estacionamento de estrada. Fundo transparente. */
 export const zebra = () =>
   sign(256, 1024, (c, w, h) => {
-    c.fillStyle = WHITE;
+    c.fillStyle = YELLOW;
     c.fillRect(0, 0, 18, h);
     c.fillRect(w - 18, 0, 18, h);
     for (let y = -w; y < h + w; y += 150) {
@@ -171,6 +175,6 @@ export const zebra = () =>
 /** Letreiro de rua, esticado para quem olha de longe. Fundo transparente. */
 export const roadWord = () =>
   sign(1024, 512, (c, w, h, letters) => {
-    if (letters) fit(c, "DEVAGAR", 8, 8, w - 16, h - 16, WHITE);
+    if (letters) fit(c, "DEVAGAR", 8, 8, w - 16, h - 16, YELLOW);
     wear(c, w, h, 47);
   });
