@@ -1,0 +1,23 @@
+/* Modo descanso: só o carro, entre duas faixas de cinema. A cena cresce por cima da interface, que fica montada embaixo. */
+main[data-reel] .car { position: fixed; z-index: 10; }
+.reel { --bar: clamp(52px, calc((100dvh - 100vw / 2.2) / 2), 11dvh); position: fixed; inset: 0; z-index: 11; display: grid; grid-template: var(--bar) minmax(0, 1fr) var(--bar) / 1fr auto; column-gap: 16px; color: var(--body); cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.reel:not([data-waking]) { background: linear-gradient(var(--vinyl) 0 0) top / 100% var(--bar) no-repeat, linear-gradient(var(--vinyl) 0 0) bottom / 100% var(--bar) no-repeat; }
+.reel p { align-self: center; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); white-space: nowrap; }
+.reel .reel-place { grid-area: 1 / 1; font: 400 clamp(15px, 4.4vw, 20px)/1 var(--poster); }
+.reel .reel-fine { grid-area: 1 / 2; font-size: 14px; }
+.reel .reel-car { grid-area: 3 / 1; font: 400 clamp(20px, 6.4vw, 38px)/1 var(--poster); word-spacing: 0.12em; }
+.reel .reel-back { grid-area: 3 / 2; font: 700 clamp(17px, 4.6vw, 22px)/1.1 var(--title); animation: reel-back 2.6s ease-in-out infinite; }
+@keyframes reel-back { 50% { opacity: 0.25; } }
+.cameras .short { display: none; }
+.cameras button:disabled { color: #8e9197; text-decoration: none; }
+
+@media (max-width: 899px) {
+  .cameras .long { display: none; }
+  .cameras .short { display: inline; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .reel p { padding-inline: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel .reel-back { animation: none; }
+}

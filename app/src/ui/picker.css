@@ -1,0 +1,19 @@
+/* seletor de cor: ocupa o lugar das amostras, sem cobrir o carro */
+.picker { position: relative; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 340px); gap: 6px 24px; padding: 14px 20px 6px; }
+.field { position: relative; height: 112px; border: 3px solid var(--vinyl); background-image: linear-gradient(to top, #000, #0000), linear-gradient(to right, #fff, #fff0); cursor: crosshair; touch-action: none; }
+.field i { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid #fff; box-shadow: 0 0 0 2px #000; rotate: 45deg; pointer-events: none; }
+.field:focus-visible { outline: 3px solid var(--vinyl); outline-offset: 3px; box-shadow: none; }
+.picker-side { display: grid; align-content: center; gap: 10px; }
+input[type="range"].hue::-webkit-slider-runnable-track { height: 22px; border: 3px solid var(--vinyl); background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); }
+input[type="range"].hue::-moz-range-track { height: 16px; border: 3px solid var(--vinyl); background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red); }
+input[type="range"].hue::-webkit-slider-thumb { margin-top: -7px; background: #fff; }
+input[type="range"].hue::-moz-range-thumb { background: #fff; }
+.picker-row { display: flex; align-items: center; gap: 10px; }
+.chip { flex: none; width: 44px; height: 38px; border: 3px solid var(--vinyl); transform: skewX(var(--slant)); }
+.code { flex: 1; min-width: 0; width: 100%; max-width: 130px; height: 44px; padding: 0 10px; font: 700 20px/1 var(--title); color: inherit; background: var(--body); border: 3px solid var(--vinyl); border-radius: 0; }
+.code[aria-invalid="true"] { border-color: var(--on); }
+.picker-row button { white-space: nowrap; }
+@media (max-width: 899px) and (orientation: portrait) {
+  .picker { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+}
+button.swatch { min-height: 0; font: 400 13px/1.15 Barlow, sans-serif; }

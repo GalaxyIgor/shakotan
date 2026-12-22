@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+
+# fontes dos modelos e testes de Blender: grandes demais para o GitHub
+modelos/
+rascunhos/
+
+.claude/

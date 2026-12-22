@@ -1,0 +1,18 @@
+/* Dela Gothic One: letra de cartaz, a mesma na interface e nas paredes da garagem.
+   Só o latim e os três arquivos com os kanji de 車高短, uns 37 KB. Outro kanji pede o arquivo dele.
+   Os seguintes são dos letreiros dos cenários: o navegador só baixa ao entrar em um deles. */
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2013-2014, U+2212; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-113-400-normal.woff2") format("woff2"); unicode-range: U+8ECA; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-116-400-normal.woff2") format("woff2"); unicode-range: U+9AD8; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-104-400-normal.woff2") format("woff2"); unicode-range: U+77ED; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-92-400-normal.woff2") format("woff2"); unicode-range: U+8133; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-99-400-normal.woff2") format("woff2"); unicode-range: U+99D0; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-105-400-normal.woff2") format("woff2"); unicode-range: U+6DF1; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-106-400-normal.woff2") format("woff2"); unicode-range: U+9152, U+9020; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-107-400-normal.woff2") format("woff2"); unicode-range: U+6539; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-108-400-normal.woff2") format("woff2"); unicode-range: U+591C; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-113-400-normal.woff2") format("woff2"); unicode-range: U+4EAC, U+55B6; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-115-400-normal.woff2") format("woff2"); unicode-range: U+96FB, U+6771; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-116-400-normal.woff2") format("woff2"); unicode-range: U+696D, U+96C6; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-117-400-normal.woff2") format("woff2"); unicode-range: U+5834, U+4E2D, U+4F1A; }
+@font-face { font-family: "Dela Gothic One"; font-display: swap; src: url("@fontsource/dela-gothic-one/files/dela-gothic-one-119-400-normal.woff2") format("woff2"); unicode-range: U+30A0-30FF; }
