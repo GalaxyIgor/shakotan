@@ -34,8 +34,16 @@ Fora: carro andando, som e manter a tela do aparelho acesa.
 
 ## Tarefas
 
-- [ ] Tomadas e lente: `app/src/car/reel.ts`, com testes nos três carros
-- [ ] Câmera do modo: `app/src/car/Scene.tsx`
-- [ ] Inatividade e saída: `app/src/ui/useReel.ts`
-- [ ] Tela: `app/src/ui/Reel.tsx` e `app/src/ui/reel.css`
-- [ ] Conferir no navegador: três carros, quatro cenários, computador e celular
+- [x] Tomadas e lente: `app/src/car/reel.ts`, com testes nos três carros
+- [x] Câmera do modo: `app/src/car/Scene.tsx`
+- [x] Inatividade e saída: `app/src/ui/useReel.ts`
+- [x] Tela: `app/src/ui/Reel.tsx` e `app/src/ui/reel.css`
+- [x] Conferir no navegador: três carros, quatro cenários, computador e celular
+
+## Conferido em 22/12/2026
+
+- 360 testes, tipos e versão final.
+- GT-R, R34 e 350Z com kit; os quatro cenários; 1280 × 720 e 375 × 812.
+- Entrada sozinha, clique em cima de "Lista e link" sem abrir a lista, e câmera girada à mão de volta ao mesmo lugar.
+
+Não conferido: celular de verdade; menos animação no navegador (só nos testes); fluidez com a janela à vista, porque o painel de teste estava oculto.
