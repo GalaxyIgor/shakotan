@@ -3,6 +3,7 @@ import { choose as swap, formatPrice, sameBuild, summary, total } from "../build
 import type { Build, SlotId } from "../build/catalog";
 import { useBuild } from "../build/store";
 import { carOf, type CarSpec } from "../cars";
+import { Icon, type IconName } from "./Icon";
 import { hover, type Preview } from "./preview";
 import { Camber, Decals, Finish, Height, Plate, Swatches, TUNED } from "./Tune";
 
@@ -10,7 +11,7 @@ export type TuneSection = "rim" | "height" | "camber" | "color" | "finish" | "de
 export type Section = SlotId | TuneSection;
 const TUNE_LABELS: Record<TuneSection, string> = { rim: "Cor da roda", height: "Altura", camber: "Cambagem", color: "Cor", finish: "Acabamento", decals: "Adesivos", plate: "Placa" };
 const isTune = (s: Section): s is TuneSection => s in TUNE_LABELS;
-type Tab = { id: string; label: string; sections: Section[] };
+type Tab = { id: IconName; label: string; sections: Section[] };
 const TABS: Tab[] = [
   { id: "kit", label: "Kit", sections: ["kit", "bumper", "diffuser", "wing", "fenders", "headlights", "taillights"] },
   { id: "wheels", label: "Rodas", sections: ["wheels", "rim"] },
@@ -159,6 +160,7 @@ export function Dock({ section, open, preview }: Props) {
             tabIndex={i === current ? 0 : -1}
             onClick={() => i !== current && open(t.sections[0])}
           >
+            <Icon name={t.id} />
             {t.label}
           </button>
         ))}

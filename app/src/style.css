@@ -167,16 +167,6 @@ tfoot th, tfoot td { border: 0; padding-top: 14px; font: 400 26px/1.1 var(--post
   .swatches { grid-template: repeat(2, auto) / none; grid-auto-flow: column; grid-auto-columns: 74px; overflow-x: auto; scrollbar-width: none; gap: 6px 2px; }
 }
 
-/* em pé, as câmeras viram uma fila sob a faixa e deixam o carro livre */
-@media (max-width: 899px) and (min-height: 560px) {
-  .cameras { inset: calc(52px + env(safe-area-inset-top)) 0 auto; translate: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
-  .cameras button { text-align: center; padding-inline: 4px; }
-  .stages { inset: calc(96px + env(safe-area-inset-top)) 0 auto; translate: none; grid-auto-flow: column; }
-  .stages button { text-align: center; padding-inline: 4px; }
-  .change { top: calc(100% + 98px); }
-  .lights { bottom: 44px; }
-}
-
 @media (min-width: 900px) and (min-height: 560px) {
   /* a faixa afina no meio, como a listra lateral de um carro de corrida */
   header { min-height: 84px; padding-inline: 32px 28px; background: none; }
@@ -212,14 +202,63 @@ tfoot th, tfoot td { border: 0; padding-top: 14px; font: 400 26px/1.1 var(--post
 }
 
 /* celular deitado: escolhas ao lado */
-@media (orientation: landscape) and (max-height: 559px) {
-  .lights { bottom: 44px; }
+@media (orientation: landscape) and (max-height: 559px) and (min-width: 640px) {
   main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 40vw, 380px); }
   .dock { overflow-y: auto; padding-bottom: 12px; }
   header { min-height: 46px; }
+  .cameras, .stages { top: 46px; translate: none; }
+  .cameras button, .stages button { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 4px 12px; white-space: nowrap; }
   .tabs { position: sticky; top: 0; z-index: 1; }
-  .tabs button { font-size: 13px; padding: 9px 2px; }
+  .tabs button { font-size: 12px; padding: 6px 2px; }
 }
+/* ícones: só no celular, em pé ou deitado */
+.icon { display: none; width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 899px), (max-height: 559px) {
+  .icon { display: block; }
+  .cameras button, .stages button, .lights button, .tools button, .tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; }
+  .cameras button, .stages button, .lights button, .tools button { padding: 5px 2px; font-size: 13px; line-height: 1.05; text-align: center; white-space: normal; }
+  /* luzes e ferramentas numa barra só, no pé da cena: cinco colunas iguais */
+  .lights, .tools { bottom: 0; height: 58px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .lights { left: 0; width: 40%; translate: none; }
+  .tools { left: 40%; }
+  .original { margin: 0; }
+  .original small { font-size: 11px; line-height: 1; }
+  .tabs button { gap: 4px; padding-block: 7px; }
+}
+
+/* em pé ou quase quadrada: câmeras numa fila sob a faixa, cenários numa coluna à esquerda, o carro livre no meio */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 560px), (max-width: 639px) {
+  /* a cena nunca fica menor que as faixas mais a coluna de cenários; quem rola é o painel */
+  main { grid-template-rows: minmax(min(calc(336px + env(safe-area-inset-top)), 62dvh), 1fr) minmax(0, auto); }
+  .dock { min-height: 0; overflow-y: auto; }
+  .tabs { position: sticky; top: 0; z-index: 2; }
+  .cameras { inset: calc(52px + env(safe-area-inset-top)) 0 auto; height: 50px; translate: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .stages { top: calc(102px + env(safe-area-inset-top)); bottom: auto; width: 66px; translate: none; }
+  .stages button { padding-inline: 1px; font-size: 11px; white-space: nowrap; }
+  .change { top: calc(100% + 58px); }
+}
+/* tela baixa: faixas finas e cartões deitados, para o carro não sumir nem a foto ser cortada */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 700px), (max-width: 899px) and (min-height: 560px) and (max-height: 700px), (max-width: 639px) and (max-height: 700px) {
+  main { grid-template-rows: minmax(min(calc(314px + env(safe-area-inset-top)), 62dvh), 1fr) minmax(0, auto); }
+  header { min-height: 46px; }
+  .cameras { top: calc(46px + env(safe-area-inset-top)); height: 44px; }
+  .stages { top: calc(90px + env(safe-area-inset-top)); }
+  .cameras button, .stages button, .lights button, .tools button { gap: 1px; padding-block: 2px; font-size: 11px; }
+  .cameras .icon, .stages .icon, .lights .icon, .tools .icon { width: 19px; height: 19px; }
+  .lights, .tools { height: 48px; }
+  .original small { font-size: 10px; line-height: .9; }
+  .tabs button { gap: 2px; padding-block: 4px; }
+  .tabs .icon { width: 18px; height: 18px; }
+  .parts { padding-top: 2px; }
+  .choices { min-height: 138px; }
+  .options, .options:first-of-type { padding-block: 6px; }
+  .option { flex: 1 0 236px; max-width: 320px; min-height: 80px; flex-direction: row; }
+  .option img { width: 104px; height: auto; }
+  .about { padding: 6px 8px; }
+  .option b { font-size: 19px; }
+  footer { font-size: 11px; padding-top: 2px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .parts { scroll-behavior: smooth; }
 }
