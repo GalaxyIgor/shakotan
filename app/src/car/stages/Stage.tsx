@@ -1,5 +1,6 @@
 import { Environment } from "@react-three/drei";
 import type { ComponentType } from "react";
+import type { CarSpec } from "../../cars";
 import { Garage, GarageLight } from "../Garage";
 import { Develop, Lights } from "./Common";
 import { Meet, MeetLight } from "./Meet";
@@ -16,7 +17,7 @@ const PLACES: Record<StageId, { Place: ComponentType; Reflected: ComponentType }
 };
 
 /** O cenário inteiro: lugar, luzes, reflexos, névoa e a revelação da imagem. */
-export function Stage({ id, still }: { id: StageId; still: boolean }) {
+export function Stage({ id, still, size }: { id: StageId; still: boolean; size: CarSpec["size"] }) {
   const look = STAGES[id];
   const { Place, Reflected } = PLACES[id];
   return (
@@ -29,7 +30,7 @@ export function Stage({ id, still }: { id: StageId; still: boolean }) {
         <Reflected />
       </Environment>
       <Place key={`place ${id}`} />
-      <Develop look={look} still={still} />
+      <Develop look={look} still={still} size={size} />
     </>
   );
 }

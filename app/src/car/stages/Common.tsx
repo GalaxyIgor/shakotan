@@ -4,7 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 import { AdditiveBlending, type BufferGeometry, type Group, type PointLight, type ShaderMaterial, type Texture } from "three";
 import { asphalt, type Ground } from "../shaders/asphalt";
 import { clock } from "../shaders/glsl";
+import type { CarSpec } from "../../cars";
+import { useFilters } from "../filters";
 import { useQuality } from "../quality";
+import { FILTER_ORDER } from "../shaders/filters";
 import { Lens } from "../shaders/lens";
 import { skyMaterial, type SkyLook } from "../shaders/sky";
 import { FLAT } from "./bake";
@@ -139,20 +142,24 @@ export function Lights({ look }: { look: StageLook }) {
 
 const FADE = 0.45;
 /** Assume o desenho do quadro e passa a imagem pela lente. Na troca de cenário, volta do preto. */
-export function Develop({ look, still }: { look: StageLook; still: boolean }) {
+export function Develop({ look, still, size: car }: { look: StageLook; still: boolean; size: CarSpec["size"] }) {
   const { gl, size } = useThree();
   const dpr = useThree((s) => s.viewport.dpr);
   const { samples } = useQuality();
-  const lens = useMemo(() => new Lens(samples), [samples]);
+  const depth = useFilters((s) => s.depth);
+  const blur = useFilters((s) => s.blur);
+  const lens = useMemo(() => new Lens(samples, FILTER_ORDER.filter((id) => (id === "depth" ? depth : blur))), [samples, depth, blur]);
   const shown = useRef(1);
-  const first = useRef(true);
+  const last = useRef(look);
   useEffect(() => () => lens.dispose(), [lens]);
   useLayoutEffect(() => lens.resize(size.width * dpr, size.height * dpr), [lens, size.width, size.height, dpr]);
   useLayoutEffect(() => {
     lens.look(look);
-    if (!first.current && !still) shown.current = 0;
-    first.current = false;
+    // só o cenário novo volta do preto: trocar de filtro ou de modo muda a lente, não o lugar
+    if (last.current !== look && !still) shown.current = 0;
+    last.current = look;
   }, [lens, look, still]);
+  useLayoutEffect(() => lens.fit(car), [lens, car]);
   useFrame(({ scene, camera }, delta) => {
     if (!still) clock.value += Math.min(delta, 0.05);
     lens.fade = shown.current;

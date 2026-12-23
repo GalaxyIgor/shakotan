@@ -65,8 +65,8 @@ export const MAX_CAMBER = 8;
 export const MAX_OFFSET = 20;
 
 const MARGIN = 5;
-/** Tem os para-lamas largos, avulsos ou no kit? */
-export const isWide = (build: Build) => Boolean(build.fenders || build.kit);
+/** Tem os para-lamas largos? */
+export const isWide = (build: Build) => Boolean(build.fenders);
 export const maxCamber = (build: Build) => carOf(build).camber[isWide(build) ? "wide" : "stock"];
 /** Cor de fábrica das rodas que estão no carro. */
 export const factoryRim = (build: Build) => (build.wheels ? RIMS[0].hex : carOf(build).rim);
@@ -80,7 +80,10 @@ function tyreLimit(build: Build, axle: number): number {
   const { camber, offset } = wheels(build);
   const table = carOf(build).travel[isWide(build) ? "wide" : "stock"][axle];
   const [row, col] = [camber[axle] / 2, (offset[axle] + MAX_OFFSET) / 10];
-  const measured = Math.min(...[Math.floor(row), Math.ceil(row)].flatMap((r) => [Math.floor(col), Math.ceil(col)].map((c) => table[r][c])));
+  const rows = [Math.floor(row), Math.ceil(row)];
+  const tip = isWide(build) ? carOf(build).ground?.[axle] : undefined;
+  const beside = tip && !build[tip.slot] ? rows.map((r) => tip.stock.tyre[r]) : [];
+  const measured = Math.min(...beside, ...rows.flatMap((r) => [Math.floor(col), Math.ceil(col)].map((c) => table[r][c])));
   return measured - MARGIN;
 }
 
@@ -92,7 +95,8 @@ function settle(build: Build, asked: number[]): number[] {
   // a ponta fica além do eixo: com o outro eixo mais alto, ela desce mais que a roda
   for (let pass = 0; pass < 3; pass++)
     for (const axle of [1, 0]) {
-      const { clear, reach } = ground[axle];
+      const { slot, stock, lb } = ground[axle];
+      const { clear, reach } = build[slot] ? lb : stock;
       const lever = (reach - size.axle) / (2 * size.axle);
       const other = Math.min(drop[2 - axle * 2], drop[3 - axle * 2]);
       const max = Math.floor((clear - MARGIN + other * lever) / (1 + lever));

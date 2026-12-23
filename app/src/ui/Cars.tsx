@@ -1,59 +1,31 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { carOf, CARS, type CarSpec } from "../cars";
+import { useEffect, useRef } from "react";
 import { useBuild } from "../build/store";
+import { carOf } from "../cars";
+import { useChoosing } from "./choosing";
 import "./cars.css";
 
-const Name = ({ car }: { car: CarSpec }) => (
-  <>
-    {car.name} <span>{car.chassis}</span>
-  </>
-);
-
-/** O nome do carro na faixa do topo. Tocar nele abre a lista para trocar. */
+/** O nome do carro na faixa do topo. Tocar nele leva à página de escolha. */
 export function Cars() {
   const car = carOf(useBuild((s) => s.build));
-  const drive = useBuild((s) => s.drive);
-  const [open, setOpen] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    toggle.current?.focus();
-  };
-  useEffect(() => void (document.title = `Shakotan: ${car.name} ${car.chassis}`), [car]);
-
-  // toque fora fecha. O Safari não dá foco a botões tocados: sem destino, a perda de foco não diz nada
-  const box = useRef<HTMLDivElement>(null);
+  const { open, show } = useChoosing();
+  const button = useRef<HTMLButtonElement>(null);
+  const was = useRef(open);
   useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => !box.current!.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
+    if (!open) document.title = `Shakotan: ${car.name} ${car.chassis}`;
+  }, [car, open]);
+  // quem voltou da escolha retoma o teclado de onde saiu
+  useEffect(() => {
+    if (was.current && !open) button.current!.focus({ preventScroll: true });
+    was.current = open;
   }, [open]);
-  const onBlur = (e: FocusEvent) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false);
-  const onKey = (e: KeyboardEvent) => e.key === "Escape" && open && close();
   return (
-    <div ref={box} className="cars" onBlur={onBlur} onKeyDown={onKey}>
+    <div className="cars">
       <h1 data-long={car.name.length > 5}>
-        <button ref={toggle} type="button" aria-expanded={open} aria-controls="cars" title="Trocar de carro" onClick={() => setOpen(!open)}>
-          <Name car={car} />
+        <button ref={button} type="button" title="Trocar de carro" onClick={show}>
+          {car.name} <span>{car.chassis}</span>
           <i aria-hidden="true" />
         </button>
       </h1>
-      <div id="cars" role="group" aria-label="Carros" hidden={!open}>
-        {CARS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={c === car}
-            onClick={() => {
-              drive(c);
-              close();
-            }}
-          >
-            <Name car={c} />
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

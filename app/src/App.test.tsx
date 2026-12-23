@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { vi } from "vitest";
 import type { Build } from "./build/catalog";
 import { encode } from "./build/link";
+import { useFilters } from "./car/filters";
+import { useMotion } from "./car/motion";
 import { useMode } from "./car/quality";
 
 const state = vi.hoisted(() => ({ fail: false, retries: 0 }));
@@ -30,6 +32,7 @@ vi.mock("./car/Scene", () => ({
 }));
 
 import App from "./App";
+import { useChoosing } from "./ui/choosing";
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.open = true;
@@ -67,8 +70,11 @@ const list = () => {
 beforeEach(() => {
   window.localStorage.clear();
   useMode.setState({ mode: "auto" });
+  useMotion.setState({ on: false });
+  useFilters.setState({ depth: false, blur: false });
   Object.assign(state, { fail: false, retries: 0 });
   openLink("");
+  useChoosing.setState({ open: false, entered: true }); // a página de escolha tem os testes dela
 });
 afterEach(() => {
   cleanup();
@@ -515,5 +521,99 @@ describe("configurações", () => {
     openSettings();
     act(() => void vi.advanceTimersByTime(120_000));
     expect(screen.getByTestId("cena").dataset.tomada).toBe("");
+  });
+});
+
+describe("modos movimento e foco", () => {
+  const settings = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Configurações" }));
+    return within(screen.getByRole("dialog", { name: "Configurações" }));
+  };
+  const box = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+  const focused = () => screen.getByRole("main").hasAttribute("data-focus");
+  const leave = () => screen.queryByRole("button", { name: "Sair" });
+  const focusMode = () => {
+    settings();
+    fireEvent.click(box(/^Modo foco/));
+  };
+
+  test("o movimento liga e desliga nas configurações, fica no aparelho e fora do link", () => {
+    render(<App />);
+    const hash = window.location.hash;
+    const panel = settings();
+    expect(box(/^Modo movimento/).checked).toBe(false);
+    fireEvent.click(box(/^Modo movimento/));
+    expect(box(/^Modo movimento/).checked).toBe(true);
+    expect(useMotion.getState().on).toBe(true);
+    expect(window.localStorage.getItem("shakotan.movimento")).toBe("1");
+    expect(window.location.hash).toBe(hash);
+    fireEvent.click(panel.getByRole("button", { name: "Fechar" }));
+    settings();
+    fireEvent.click(box(/^Modo movimento/));
+    expect(useMotion.getState().on).toBe(false);
+  });
+
+  test("ligar o foco fecha as configurações; Sair traz a interface de volta", () => {
+    render(<App />);
+    expect(leave()).toBeNull();
+    focusMode();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(focused()).toBe(true);
+    fireEvent.click(leave()!);
+    expect(focused()).toBe(false);
+    expect(leave()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Configurações" }));
+  });
+
+  test("Esc também sai do foco", () => {
+    render(<App />);
+    focusMode();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(focused()).toBe(false);
+  });
+
+  test("no foco, o toque abre portas e acende faróis, mas não troca de peça nem de vista", () => {
+    render(<App />);
+    focusMode();
+    const before = view();
+    touch("wheel_fl");
+    expect(view()).toBe(before);
+    touch("door_l");
+    expect(screen.getByTestId("cena").dataset.abertas).not.toBe("");
+    touch("headlights_stock");
+    expect(screen.getByTestId("cena").dataset.luzes).toBe("headlights");
+  });
+
+  test("no foco, o modo descanso não entra sozinho", () => {
+    vi.useFakeTimers();
+    render(<App />);
+    focusMode();
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(screen.getByTestId("cena").dataset.tomada).toBe("");
+  });
+
+  test("os filtros ligam nas configurações, ficam no aparelho e não mudam o link", () => {
+    render(<App />);
+    const hash = window.location.hash;
+    settings();
+    expect(box(/^Filtro de foco/).checked).toBe(false);
+    expect(box(/^Borrão de movimento/).checked).toBe(false);
+    fireEvent.click(box(/^Filtro de foco/));
+    fireEvent.click(box(/^Borrão de movimento/));
+    expect(box(/^Filtro de foco/).checked).toBe(true);
+    expect(box(/^Borrão de movimento/).checked).toBe(true);
+    expect(window.localStorage.getItem("shakotan.filtro-foco")).toBe("1");
+    expect(window.localStorage.getItem("shakotan.borrao")).toBe("1");
+    expect(window.location.hash).toBe(hash);
+    expect(useMotion.getState().on).toBe(false);
+  });
+
+  test("os dois modos ficam ligados juntos", () => {
+    render(<App />);
+    settings();
+    fireEvent.click(box(/^Modo movimento/));
+    fireEvent.click(box(/^Modo foco/));
+    expect(focused()).toBe(true);
+    expect(useMotion.getState().on).toBe(true);
   });
 });

@@ -1,7 +1,8 @@
 /* Modo descanso: só o carro, entre duas faixas de cinema. A cena cresce por cima da interface, que fica montada embaixo. */
 main[data-reel] .car { position: fixed; z-index: 10; }
 .reel { --bar: clamp(52px, calc((100dvh - 100vw / 2.2) / 2), 11dvh); position: fixed; inset: 0; z-index: 11; display: grid; grid-template: var(--bar) minmax(0, 1fr) var(--bar) / 1fr auto; column-gap: 16px; color: var(--body); cursor: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-.reel:not([data-waking]) { background: linear-gradient(var(--vinyl) 0 0) top / 100% var(--bar) no-repeat, linear-gradient(var(--vinyl) 0 0) bottom / 100% var(--bar) no-repeat; }
+.reel:not([data-waking])::before, .reel:not([data-waking])::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: var(--bar); background: var(--vinyl); }
+.reel:not([data-waking])::after { inset: auto 0 0; }
 .reel p { align-self: center; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); white-space: nowrap; }
 .reel .reel-place { grid-area: 1 / 1; font: 400 clamp(15px, 4.4vw, 20px)/1 var(--poster); }
 .reel .reel-fine { grid-area: 1 / 2; font-size: 14px; }

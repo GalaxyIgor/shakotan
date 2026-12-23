@@ -11,6 +11,8 @@ type State = {
   /** Aviso sobre o link aberto, até a primeira escolha. */
   notice: string | null;
   choose: (slot: SlotId, option: string | null) => void;
+  /** Primeiro carro da visita: não há outro antes dele para desfazer. */
+  start: (car: CarSpec) => void;
   /** Troca de carro. Volta à última montagem dele nesta visita, se houver. */
   drive: (car: CarSpec) => void;
   /** Instala várias peças de uma vez, sem mexer nas outras posições. */
@@ -35,6 +37,9 @@ function writeLink(build: Build) {
   window.history.replaceState(window.history.state, "", shareUrl(build));
 }
 
+/** A montagem mais recente deste carro na visita, se houver. */
+export const lastBuild = (car: CarSpec, { build, past }: Pick<State, "build" | "past">): Build | undefined => [...past, build].reverse().find((b) => carOf(b) === car);
+
 export const useBuild = create<State>()((set, get) => {
   let dragging = false;
   // o navegador limita trocas de endereço por segundo: arrastando, só ao soltar
@@ -51,11 +56,15 @@ export const useBuild = create<State>()((set, get) => {
   return {
     ...fromLink(),
     choose: (slot, option) => change(choose(get().build, slot, option)),
-    drive: (car) => {
-      const { build, past } = get();
-      if (carOf(build) !== car) change([...past].reverse().find((b) => carOf(b) === car) ?? factory(car));
+    start: (car) => {
+      const build = factory(car);
+      writeLink(build);
+      set({ build, past: [], notice: null });
     },
-    install: (parts) => change({ ...get().build, ...parts }),
+    drive: (car) => {
+      if (carOf(get().build) !== car) change(lastBuild(car, get()) ?? factory(car));
+    },
+    install: (parts) => change(tidy({ ...get().build, ...parts })),
     tweak: (tune, drag = false) => {
       const build = tidy({ ...get().build, ...tune });
       if (!drag) return change(build);

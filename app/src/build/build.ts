@@ -16,9 +16,9 @@ export function choose(build: Build, slot: SlotId, option: string | null): Build
   return option === null ? tidy(rest) : { ...rest, [slot]: option };
 }
 
-/** O kit do site: para-choque, difusor, para-lamas e qualquer asa. */
+/** Tem todas as peças de um kit do site, em qualquer versão? */
 export function kitComplete(build: Build): boolean {
-  return Boolean(build.bumper && build.diffuser && build.fenders && build.wing);
+  return carOf(build).kits.some(({ parts }) => Object.entries(parts).every(([slot, id]) => !id || build[slot as SlotId]));
 }
 
 export function summary(build: Build): Line[] {
@@ -27,7 +27,7 @@ export function summary(build: Build): Line[] {
     const option = id && find(build, slot.id, id);
     if (!option) return [];
     const { label, material, price, raceOnly = false } = option;
-    const why = option.estimated ?? (slot.id === "fenders" && !kitComplete(build) ? "o site só vende esta peça no kit." : undefined);
+    const why = option.estimated ?? (kitComplete(build) ? undefined : option.kitOnly);
     return [{ slot: slot.id, label, material, price, raceOnly, estimated: Boolean(why), why }];
   });
 }

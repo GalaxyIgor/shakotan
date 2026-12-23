@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { PRESETS, SLOTS } from "../build/catalog";
 import { plan } from "./timeline";
-import { FOV, shotsFor, travel, viewFor, VIEWS, type ViewId } from "./views";
+import { FOV, lensOf, shotsFor, travel, viewFor, VIEWS, type ViewId } from "./views";
 
 test("toda posição do catálogo tem uma câmera", () => {
   for (const s of SLOTS) expect(VIEWS).toHaveProperty(s.id);
@@ -36,7 +36,7 @@ test("a viagem começa e termina nas vistas certas", () => {
 test.each([["celular em pé", 375, 420], ["celular deitado", 480, 375], ["computador", 1280, 560], ["tela larga", 1920, 800]])("%s: carro inteiro nas vistas gerais", (_, w, h) => {
   for (const id of ["start", "front", "side", "rear", "suspension", "fenders"] as ViewId[]) {
     const v = viewFor(id, w / h);
-    const cam = new PerspectiveCamera(FOV, w / h, 0.1, 80);
+    const cam = new PerspectiveCamera(lensOf(w / h), w / h, 0.1, 80);
     cam.position.set(...v.position);
     cam.lookAt(...v.target);
     cam.updateMatrixWorld();
@@ -69,4 +69,16 @@ describe("câmera acompanha a mudança", () => {
   test("nada mudou: não mexe", () => {
     expect(shotsFor({ wing: "v1" }, { wing: "v1" })).toEqual([]);
   });
+});
+
+test.each(ids)("%s: em tela muito alta a câmera não se afasta mais, a lente abre e o enquadramento de lado a lado não muda", (id) => {
+  const [narrow, limit] = [375 / 812, 1.3];
+  expect(viewFor(id, narrow)).toEqual(viewFor(id, limit));
+  const across = (aspect: number) => Math.tan((lensOf(aspect) * Math.PI) / 360) * aspect;
+  expect(across(narrow)).toBeCloseTo(across(limit));
+  expect(lensOf(1.4)).toBe(FOV);
+});
+
+test.each(ids)("%s: nem na tela mais alta a câmera sai da rua de Tokyo", (id) => {
+  expect(Math.abs(viewFor(id, 375 / 812).position[0])).toBeLessThan(8.6);
 });

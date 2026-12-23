@@ -5,7 +5,7 @@ import type { CarSpec } from "../cars";
 import { after, NOISE } from "./shaders/glsl";
 
 /** Peças que levam adesivo: as asas só recebem a cor. */
-const STICKY = ["body", "door_l", "door_r", "hood", "hood_lb", "trunk", "bumper_front_stock", "bumper_front_lb", "bumper_rear_stock", "bumper_rear_lb", "arches_stock", "fenders_stock", "fenders_lb", "diffuser_lb"];
+const STICKY = ["body", "door_l", "door_r", "hood", "hood_lb", "trunk", "bumper_front_stock", "bumper_front_lb", "bumper_rear_stock", "bumper_rear_lb", "arches_stock", "bumper_edge_stock", "fenders_stock", "fenders_lb", "flares_front_lb", "flares_front_fit", "diffuser_lb"];
 /** Flocos de metal na base, por acabamento. */
 const FLAKES: Record<string, number> = { gloss: 0.12, m: 0, t: 1 };
 const FINISH: Record<string, { roughness: number; metalness: number; clearcoat: number }> = {

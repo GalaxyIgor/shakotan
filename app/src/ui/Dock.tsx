@@ -1,19 +1,22 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { choose as swap, formatPrice, sameBuild, summary, total } from "../build/build";
 import type { Build, SlotId } from "../build/catalog";
 import { useBuild } from "../build/store";
 import { carOf, type CarSpec } from "../cars";
+import { Credits } from "./Credits";
 import { Icon, type IconName } from "./Icon";
 import { hover, type Preview } from "./preview";
 import { Camber, Decals, Finish, Height, Plate, Swatches, TUNED } from "./Tune";
+import { useGlide } from "./useGlide";
 
 export type TuneSection = "rim" | "height" | "camber" | "color" | "finish" | "decals" | "plate";
-export type Section = SlotId | TuneSection;
+/** `kit` não é uma posição: junta os atalhos que instalam várias. */
+export type Section = "kit" | SlotId | TuneSection;
 const TUNE_LABELS: Record<TuneSection, string> = { rim: "Cor da roda", height: "Altura", camber: "Cambagem", color: "Cor", finish: "Acabamento", decals: "Adesivos", plate: "Placa" };
 const isTune = (s: Section): s is TuneSection => s in TUNE_LABELS;
 type Tab = { id: IconName; label: string; sections: Section[] };
 const TABS: Tab[] = [
-  { id: "kit", label: "Kit", sections: ["kit", "bumper", "diffuser", "wing", "fenders", "headlights", "taillights"] },
+  { id: "kit", label: "Kit", sections: ["kit", "bumper", "splitter", "hood", "fenders", "sides", "tail", "diffuser", "wing", "headlights", "taillights"] },
   { id: "wheels", label: "Rodas", sections: ["wheels", "rim"] },
   { id: "stance", label: "Stance", sections: ["height", "camber", "suspension"] },
   { id: "paint", label: "Pintura", sections: ["color", "finish", "decals", "plate"] },
@@ -26,8 +29,8 @@ const labelOf = (car: CarSpec, s: Section) => (s === "kit" ? "Kit completo" : is
 const changed = (b: Build, s: Section) => s !== "kit" && Boolean(isTune(s) ? TUNED[s](b) : b[s]);
 
 /** 改, "modificado": como as oficinas japonesas marcam um motor ou carro mexido. */
-const Kai = () => (
-  <i className="kai" lang="ja" aria-hidden="true">
+const Kai = ({ off }: { off?: boolean }) => (
+  <i className="kai" lang="ja" aria-hidden="true" data-off={off || undefined}>
     改
   </i>
 );
@@ -51,17 +54,22 @@ function Kits({ car, preview }: { car: CarSpec; preview: Preview }) {
     install(parts);
     preview(null);
   };
+  const none: Build = Object.fromEntries(car.kits.flatMap((k) => Object.keys(k.parts)).map((slot) => [slot, undefined]));
+  const cards = [{ id: "stock", label: "Original", about: "sem peças de kit", parts: none }, ...car.kits];
   return (
-    <div className="options" role="group" aria-label="Kit completo">
-      {car.kits?.map(({ id, label, about, parts }) => (
-        <button key={id} type="button" className="option" aria-pressed={sameBuild(build, { ...build, ...parts })} onClick={() => pick(parts)} {...hover(preview, { ...build, ...parts })}>
-          <Thumb car={car} name={`kit-${id}`} />
-          <span className="about">
-            <Name of={label} /> <small>{about}</small> <b>{formatPrice(total(parts))}</b>
-          </span>
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="options" role="group" aria-label="Kit completo">
+        {cards.map(({ id, label, about, parts }) => (
+          <button key={id} type="button" className="option" aria-pressed={sameBuild(build, { ...build, ...parts })} onClick={() => pick(parts)} {...hover(preview, { ...build, ...parts })}>
+            <Thumb car={car} name={`kit-${id}`} />
+            <span className="about">
+              <Name of={label} /> <small>{about}</small> {parts !== none && <b>{formatPrice(total({ ...parts, car: car.id }))}</b>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {car.note && <p className="note">{car.note}</p>}
+    </>
   );
 }
 
@@ -97,7 +105,6 @@ function Options({ slot: id, preview }: { slot: SlotId; preview: Preview }) {
         ))}
       </div>
       {line?.raceOnly && <p className="note">Somente competição, não para vias públicas.</p>}
-      {id === "kit" && car.note && <p className="note">{car.note}</p>}
       {line?.estimated && <p className="note">Preço estimado: {line.why}</p>}
     </>
   );
@@ -113,6 +120,13 @@ export function Dock({ section, open, preview }: Props) {
   const car = carOf(build);
   const shown = tabsOf(car);
   const current = shown.findIndex((t) => t.sections.includes(section));
+
+  // para que lado se andou nas abas e peças: o conteúdo novo entra por ele
+  const place = shown.flatMap((t) => t.sections).indexOf(section);
+  const [seen, setSeen] = useState({ section, place, dir: 1 });
+  if (seen.section !== section) setSeen({ section, place, dir: place < seen.place ? -1 : 1 });
+  const strip = useGlide<HTMLDivElement>(shown[current].id);
+  const parts = useGlide<HTMLDivElement>(section);
 
   // a referência deixa quem usa o Dock passar uma função nova a cada render
   const latest = useRef(preview);
@@ -147,7 +161,7 @@ export function Dock({ section, open, preview }: Props) {
           {notice}
         </p>
       )}
-      <div className="tabs" role="tablist" aria-label="Partes do carro" onKeyDown={onKey}>
+      <div ref={strip} className="tabs" role="tablist" aria-label="Partes do carro" onKeyDown={onKey}>
         {shown.map((t, i) => (
           <button
             key={t.id}
@@ -165,14 +179,15 @@ export function Dock({ section, open, preview }: Props) {
           </button>
         ))}
       </div>
-      <div ref={panel} id="dock-panel" className="choices" role="tabpanel" aria-labelledby={`tab-${shown[current].id}`}>
+      <div ref={panel} id="dock-panel" className="choices" style={{ "--dir": seen.dir } as CSSProperties} role="tabpanel" aria-labelledby={`tab-${shown[current].id}`}>
         {shown[current].sections.length > 1 && (
-          <div className="parts" role="group" aria-label={shown[current].id === "kit" ? "Peças do kit" : `Opções de ${shown[current].label}`}>
+          <div ref={parts} className="parts" role="group" aria-label={shown[current].id === "kit" ? "Peças do kit" : `Opções de ${shown[current].label}`}>
             {shown[current].sections.map((s) => (
               <button key={s} type="button" aria-current={s === section || undefined} onClick={() => open(s)}>
                 {labelOf(car, s)}
                 {changed(build, s) && <span className="hidden">, com mudança</span>}
-                {changed(build, s) && <Kai />}
+                {/* sempre montado: assim o carimbo só anima quando a peça muda, não quando a aba abre */}
+                {s !== "kit" && <Kai off={!changed(build, s)} />}
               </button>
             ))}
             {shown[current].sections.some((s) => changed(build, s)) && (
@@ -185,23 +200,16 @@ export function Dock({ section, open, preview }: Props) {
         <span className="livery" lang="ja" aria-hidden="true">
           車高短
         </span>
-        {section === "kit" && car.kits && <Kits car={car} preview={show} />}
+        {section === "kit" && <Kits key={car.id} car={car} preview={show} />}
         {(section === "color" || section === "rim") && <Swatches key={car.id + section} tune={section === "rim" ? "rim" : "paint"} preview={show} />}
         {section === "finish" && <Finish preview={show} />}
         {section === "decals" && <Decals preview={show} />}
         {section === "plate" && <Plate />}
         {section === "height" && <Height key={car.id} />}
         {section === "camber" && <Camber />}
-        {!isTune(section) && !(section === "kit" && car.kits) && <Options key={car.id + section} slot={section} preview={show} />}
+        {!isTune(section) && section !== "kit" && <Options key={car.id + section} slot={section} preview={show} />}
       </div>
-      <footer>
-        Conceito não oficial. Modelos 3D modificados de{" "}
-        <a href="https://sketchfab.com/3d-models/nissan-gt-r-2008-c8cd27c3c8cf4e2d86da031f1e98f8c8">PolyTigr</a>,{" "}
-        <a href="https://sketchfab.com/3d-models/nissan-gtr-r35-liberty-walk-6c207e792ecf48039d1ebbb4fb8e51bb">Njan (Jan Esch)</a>,{" "}
-        <a href="https://sketchfab.com/3d-models/nissan-gtr-r34-skyline-gt-r-skyline-5eed440cfd094c5a8fdc9929eb43ab02">Pooya_dh</a> e{" "}
-        <a href="https://sketchfab.com/3d-models/nissan-350z-17ca0ac209fd4823878a013c0dff82bf">barking_dogo</a>,{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>.
-      </footer>
+      <Credits />
     </section>
   );
 }

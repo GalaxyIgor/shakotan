@@ -1,0 +1,6 @@
+/* Modo foco: só o carro. A interface some, mas continua montada: volta como estava. */
+main[data-focus] { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+main[data-focus] :is(header, .stages, .cameras, .lights, .tools, .dock, .spots) { display: none; }
+.leave { position: fixed; z-index: 2; top: calc(10px + env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding-inline: 18px; background: var(--vinyl); color: var(--body); opacity: 0.7; }
+.leave:hover, .leave:focus-visible { opacity: 1; }
+.leave:focus-visible { outline-color: var(--body); box-shadow: none; }

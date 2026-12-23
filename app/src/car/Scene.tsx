@@ -7,14 +7,16 @@ import { carOf, type CarSpec } from "../cars";
 import { Car, modelUrl } from "./Car";
 import { fogRange, refit, retune, sharpnessFor } from "./framing";
 import { Hotspots, type SpotId } from "./Hotspots";
+import { useMotion } from "./motion";
 import { dprFor, useMode } from "./quality";
 import type { Lights } from "./lamps";
 import { OPENINGS, type OpeningId } from "./openings";
 import { ReelCamera } from "./ReelCamera";
+import { Road } from "./Road";
 import { preloadGuests } from "./stages/models";
 import { Stage } from "./stages/Stage";
 import { STAGES, type StageId } from "./stages/stages";
-import { FOV, travel, viewFor, type View, type ViewId } from "./views";
+import { FOV, lensOf, travel, viewFor, type View, type ViewId } from "./views";
 
 const TRAVEL = 0.95;
 const MAX_FRAME = 0.05;
@@ -56,6 +58,7 @@ function CameraRig({ car, shot, still, away, haze, onGrab }: { car: CarSpec; sho
   useLayoutEffect(() => {
     // o Canvas só cuida da proporção da câmera que está em uso
     camera.aspect = aspect;
+    camera.fov = lensOf(aspect);
     camera.updateProjectionMatrix();
     const goal = viewFor(shot.id, aspect, car);
     const before = last.current;
@@ -141,15 +144,32 @@ function Beams({ on, cabin }: { on: Lights; cabin: boolean }) {
   );
 }
 
-/** `reel`: número da tomada do modo descanso, ou nada. */
-type Props = { stage: StageId; build: Build; original: boolean; shot: Shot; still: boolean; onGrab: () => void; opened: ReadonlySet<OpeningId>; lights: Lights; onPick: (node: string) => void; reel: number | null; onTakeEnd: () => void; onReady: (ready: boolean) => void };
+/** Símbolo de carregamento: uma roda de cinco raios duplos, em traço fino. O arco claro do pneu mostra o giro. */
+function Wheel() {
+  return (
+    <svg viewBox="-32 -32 64 64" aria-hidden="true">
+      <circle r="30" opacity="0.35" />
+      <path d="M0 -30A30 30 0 0 1 28.5 9.3" />
+      <circle r="23" />
+      <circle r="4.5" />
+      {[0, 72, 144, 216, 288].map((turn) => (
+        <path key={turn} d="M-1.8 -4.2L-4.6 -22.5M1.8 -4.2L4.6 -22.5" transform={`rotate(${turn})`} />
+      ))}
+    </svg>
+  );
+}
 
-export default function Scene({ stage, build, original, shot, still, onGrab, opened, lights, onPick, reel, onTakeEnd, onReady }: Props) {
+/** `reel`: número da tomada do modo descanso, ou nada. `paused`: a página de escolha cobre a cena, que para de ser desenhada. `veiled`: a página está saindo, e o carro espera por ela para surgir. */
+type Props = { stage: StageId; build: Build; original: boolean; shot: Shot; still: boolean; onGrab: () => void; opened: ReadonlySet<OpeningId>; lights: Lights; onPick: (node: string) => void; reel: number | null; onTakeEnd: () => void; onReady: (ready: boolean) => void; paused: boolean; veiled: boolean };
+
+export default function Scene({ stage, build, original, shot, still, onGrab, opened, lights, onPick, reel, onTakeEnd, onReady, paused, veiled }: Props) {
   const spots = useRef(new Map<SpotId, HTMLElement>());
   const car = carOf(build);
   const [loaded, setLoaded] = useState<CarSpec | null>(null);
   const ready = loaded === car;
   const onLoad = useCallback(() => setLoaded(car), [car]);
+  const [seen, setSeen] = useState<CarSpec | null>(null);
+  const onShown = useCallback(() => setSeen(car), [car]);
   useEffect(() => {
     if (!ready) return;
     onReady(true);
@@ -162,15 +182,11 @@ export default function Scene({ stage, build, original, shot, still, onGrab, ope
   }, [resting]);
   const [sharpness, setSharpness] = useState(() => sharpnessFor(window.devicePixelRatio));
   const mode = useMode((s) => s.mode);
+  const rolling = useMotion((s) => s.on);
 
   return (
     <>
-      {!ready && (
-        <p className="loading" role="status">
-          Carregando o carro
-        </p>
-      )}
-      <Canvas shadows="percentage" dpr={dprFor(mode, sharpness)} camera={{ fov: FOV, near: 0.1, far: 700 }}>
+      <Canvas frameloop={paused ? "never" : "always"} shadows="percentage" dpr={dprFor(mode, sharpness)} camera={{ fov: FOV, near: 0.1, far: 700 }}>
         {/* só mede depois de o carro carregar: a espera pareceria lentidão */}
         {ready && mode === "auto" && <PerformanceMonitor bounds={PACE} onDecline={() => setSharpness((s) => retune(s, false))} onIncline={() => setSharpness((s) => retune(s, true))} />}
         <CameraRig car={car} shot={shot} still={still} away={resting} haze={STAGES[stage].fog} onGrab={onGrab} />
@@ -178,13 +194,21 @@ export default function Scene({ stage, build, original, shot, still, onGrab, ope
         <Suspense fallback={null}>
           {/* espera separada: ao trocar de carro, o cenário continua na tela */}
           <Suspense fallback={null}>
-            <Car key={car.id} car={car} rain={STAGES[stage].rain} build={build} original={original} still={still} opened={opened} lights={lights} spots={spots} onPick={onPick} onReady={onLoad} />
+            <Car key={car.id} car={car} rain={STAGES[stage].rain} build={build} original={original} still={still} opened={opened} lights={lights} spots={spots} onPick={onPick} veiled={veiled} onReady={onLoad} onShown={onShown} />
           </Suspense>
           <Beams on={lights} cabin={[...opened].some((id) => OPENINGS[id].reveals === "interior")} />
-          <Stage id={stage} still={still} />
+          <Stage id={stage} still={still} size={car.size} />
+          {rolling && <Road />}
         </Suspense>
       </Canvas>
-      {ready && !resting && <Hotspots car={car} spots={spots} opened={opened} lights={lights} onPick={onPick} />}
+      {/* depois da cena, para ficar na frente: ao trocar de carro, o cenário continua na tela */}
+      {seen !== car && (
+        <p className="loading" role="status" data-done={ready || undefined}>
+          <span className="hidden">Carregando o carro</span>
+          <Wheel />
+        </p>
+      )}
+      {ready && seen === car && !resting && <Hotspots car={car} spots={spots} opened={opened} lights={lights} onPick={onPick} />}
     </>
   );
 }

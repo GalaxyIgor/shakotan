@@ -17,7 +17,7 @@ export function Total() {
         <span className="caption">{summary(build).some((l) => l.estimated) ? "Total, com valor estimado" : "Total"}</span>
         <output aria-label="Total">{formatPrice(now)}</output>
         {seen.change !== 0 && (
-          <span key={seen.n} className="change" aria-hidden="true">
+          <span key={seen.n} className="change" aria-hidden="true" onAnimationEnd={() => setSeen({ ...seen, change: 0 })}>
             {seen.change > 0 ? "+" : "−"}
             {formatPrice(Math.abs(seen.change)).replace("US$ ", "")}
           </span>

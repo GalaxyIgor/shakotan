@@ -19,6 +19,7 @@ vi.mock("../car/Scene", () => ({
 }));
 
 import App from "../App";
+import { useChoosing } from "./choosing";
 
 HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
   this.open = true;
@@ -33,16 +34,20 @@ const total = () => screen.getByLabelText("Total").textContent;
 const click = (name: RegExp | string, role = "button") => fireEvent.click(screen.getByRole(role, { name }));
 const drive = (name: string) => {
   click(/^(GT-R R35|Skyline R34)$/);
-  fireEvent.click(within(screen.getByRole("group", { name: "Carros" })).getByRole("button", { name }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Carros" })).getByRole("button", { name: new RegExp(name) }));
 };
 
 beforeEach(() => {
   Object.assign(state, { fail: "", reset: [] });
   openLink("");
+  useChoosing.setState({ open: false, entered: true });
+  // sem animação, a página de escolha sai de uma vez
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   render(<App />);
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -58,13 +63,13 @@ test("abre no GT-R; escolher o Skyline troca carro, título, abas e endereço", 
 
 test("monta o Skyline inteiro: total, link e ficha com o aviso do BNR34", () => {
   drive("Skyline R34");
-  click(/Super Silhouette/, "radio");
+  click(/Super Silhouette/);
   click("Rodas", "tab");
   click(/SE-F1M/, "radio");
   click("Stance", "tab");
   click("Arriar");
   expect(total()).toBe("US$ 42,230");
-  expect(scene()).toBe("1.r34.ek.ew.ea.ar1");
+  expect(scene()).toBe("1.r34.eb.eh.ef.er.eg.ew.ea.ar1");
   click(/^Lista/);
   const list = within(screen.getByRole("dialog"));
   expect(list.getByText("Skyline R34")).toBeTruthy();
@@ -75,13 +80,27 @@ test("monta o Skyline inteiro: total, link e ficha com o aviso do BNR34", () => 
 test("cada carro guarda a própria montagem, e desfazer volta ao anterior", () => {
   openLink("#1.fb.w1");
   drive("Skyline R34");
-  click(/Super Silhouette/, "radio");
+  click(/Super Silhouette/);
   drive("GT-R R35");
   expect(scene()).toBe("1.fb.w1");
   drive("Skyline R34");
-  expect(scene()).toBe("1.r34.ek");
+  expect(scene()).toBe("1.r34.eb.eh.ef.er.eg");
   click("Desfazer");
   expect(scene()).toBe("1.fb.w1");
+});
+
+test("peça por peça no Skyline: soma só a escolhida, avisa que é estimativa, e Original tira o kit todo", () => {
+  drive("Skyline R34");
+  click(/^Asa/);
+  click(/Asa LB/, "radio");
+  expect(scene()).toBe("1.r34.eg");
+  expect(total()).toBe("US$ 2,230");
+  expect(screen.getByText(/Preço estimado: a Liberty Walk só vende o kit inteiro/)).toBeTruthy();
+  click(/^Kit completo/);
+  click(/Super Silhouette/);
+  expect(total()).toBe("US$ 26,730");
+  click(/^Original sem peças/);
+  expect(scene()).toBe("1.r34");
 });
 
 test("link do Skyline abre o Skyline", () => {
@@ -103,17 +122,6 @@ test("porta aberta no GT-R não passa para o Skyline, que não abre", () => {
   drive("Skyline R34");
   touch("door_r");
   expect(screen.getByTestId("cena").dataset.abertas).toBe("");
-});
-
-test("Esc e toque fora fecham a lista de carros", () => {
-  const button = screen.getByRole("button", { name: "GT-R R35" });
-  fireEvent.click(button);
-  expect(button.getAttribute("aria-expanded")).toBe("true");
-  fireEvent.keyDown(button, { key: "Escape" });
-  expect(button.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(button);
-  fireEvent.pointerDown(document.body);
-  expect(button.getAttribute("aria-expanded")).toBe("false");
 });
 
 test("falha num carro: tentar de novo limpa só ele, e trocar de carro sai da falha", () => {

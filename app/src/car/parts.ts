@@ -9,7 +9,7 @@ const slotsIn = (car: CarSpec) => Object.keys(car.nodes) as SlotId[];
 export const nodesIn = (car: CarSpec): string[] => [...car.shell, ...car.inside, ...new Set(Object.values(car.nodes).flatMap((o) => Object.values(o).flat()))];
 
 /** Os do GT-R. */
-export const NODES = GTR.nodes as Record<Exclude<SlotId, "kit">, { stock: string[]; [option: string]: string[] }>;
+export const NODES = GTR.nodes as Record<SlotId, { stock: string[]; [option: string]: string[] }>;
 export const SHELL = GTR.shell;
 export const INSIDE = GTR.inside;
 export const ALL_NODES = nodesIn(GTR);
@@ -19,7 +19,12 @@ export function nodeSlot(node: string, car = GTR): SlotId | undefined {
 }
 
 export function nodesOf(build: Build, slot: SlotId): string[] {
-  return carOf(build).nodes[slot]?.[build[slot] ?? "stock"] ?? [];
+  const { nodes, fits } = carOf(build);
+  const list = nodes[slot]?.[build[slot] ?? "stock"] ?? [];
+  return list.filter((n) => {
+    const fit = fits?.[n];
+    return !fit || (build[fit[0]] ?? "stock") === fit[1];
+  });
 }
 
 export function visibleNodes(build: Build): string[] {

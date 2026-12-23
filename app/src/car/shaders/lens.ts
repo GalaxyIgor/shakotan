@@ -1,6 +1,9 @@
-import { AdditiveBlending, Color, HalfFloatType, LinearSRGBColorSpace, NoBlending, NoToneMapping, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from "three";
+import { AdditiveBlending, Color, DepthTexture, HalfFloatType, LinearSRGBColorSpace, NoBlending, NoToneMapping, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type Scene, type WebGLRenderer } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import type { CarSpec } from "../../cars";
+import type { FilterId } from "../filters";
 import type { StageLook } from "../stages/stages";
+import { aimFilter, filterMaterial, fitCar } from "./filters";
 import { clock, NOISE } from "./glsl";
 
 const VERTEX = /* glsl */ `
@@ -84,15 +87,33 @@ export class Lens {
   });
   private quad = new FullScreenQuad();
   private from = 1;
+  /** A máscara e um passo por filtro ligado, cada um escrevendo no seu quadro. Vazio sem filtro. */
+  private filters: { material: ShaderMaterial; to: WebGLRenderTarget }[] = [];
 
   /** `samples`: amostras por ponto para suavizar as bordas; 0 desliga. */
-  constructor(samples: number) {
+  constructor(samples: number, filters: FilterId[] = []) {
     this.scene = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
+    if (!filters.length) return;
+    // só com filtro ligado: a profundidade da cena e, antes deles, o passo que separa o carro do fundo
+    this.scene.depthTexture = new DepthTexture(1, 1);
+    const mask = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+    this.filters = (["mask", ...filters] as const).map((id) => {
+      const material = filterMaterial(id);
+      material.uniforms.tDepth.value = this.scene.depthTexture;
+      if (id === "mask") return { material, to: mask };
+      material.uniforms.tMask.value = mask.texture;
+      return { material, to: new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false }) };
+    });
   }
 
   /** 0 é preto, 1 é a imagem inteira: usado na troca de cenário. */
   set fade(v: number) {
     this.develop.uniforms.uFade.value = v;
+  }
+
+  /** Medidas do carro em cena: o borrão precisa saber onde estão as rodas. */
+  fit(size: CarSpec["size"]): void {
+    for (const { material } of this.filters) fitCar(material, size);
   }
 
   look({ bloom, grade }: StageLook): void {
@@ -109,6 +130,10 @@ export class Lens {
   resize(width: number, height: number): void {
     const [w, h] = [Math.max(1, Math.round(width)), Math.max(1, Math.round(height))];
     this.scene.setSize(w, h);
+    for (const { material, to } of this.filters) {
+      to.setSize(w, h);
+      material.uniforms.uAspect.value = w / h;
+    }
     this.mips.forEach((m, i) => m.setSize(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))));
     this.develop.uniforms.uAspect.value = w / h;
   }
@@ -129,16 +154,23 @@ export class Lens {
     gl.autoClear = false;
     gl.toneMapping = NoToneMapping;
     gl.outputColorSpace = LinearSRGBColorSpace;
+    let image = this.scene;
+    for (const { material, to } of this.filters) {
+      aimFilter(material, camera);
+      this.draw(gl, material, image, to);
+      if (to !== this.filters[0].to) image = to;
+    }
     this.mips.forEach((m, i) => {
       this.down.uniforms.uFrom.value = i ? 0 : this.from;
-      this.draw(gl, this.down, i ? this.mips[i - 1] : this.scene, m);
+      this.draw(gl, this.down, i ? this.mips[i - 1] : image, m);
     });
     for (let i = LEVELS - 1; i > 0; i--) this.draw(gl, this.up, this.mips[i], this.mips[i - 1]);
-    this.draw(gl, this.develop, this.scene, null);
+    this.draw(gl, this.develop, image, null);
     Object.assign(gl, { autoClear, toneMapping, outputColorSpace });
   }
 
   dispose(): void {
-    for (const it of [this.scene, ...this.mips, this.down, this.up, this.develop, this.quad]) it.dispose();
+    for (const it of [this.scene, ...this.mips, this.down, this.up, this.develop, this.quad, ...this.filters.flatMap((f) => [f.material, f.to])]) it.dispose();
+    this.scene.depthTexture?.dispose();
   }
 }

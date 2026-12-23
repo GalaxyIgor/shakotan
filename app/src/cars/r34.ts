@@ -2,6 +2,10 @@ import type { CarSpec } from "./types";
 
 const wheels = (prefix: string) => ["fl", "fr", "rl", "rr"].map((w) => prefix + w);
 
+const SPLIT = "a Liberty Walk só vende o kit inteiro, por US$ 26,730. Este valor reparte o do kit na proporção das peças do 350Z.";
+/** Para-lama largo ao lado de para-choque de fábrica: a beirada dele está no caminho do pneu. Medido com as duas rodas. */
+const SNUG = [85, 82, 78, 74, 70];
+
 /** Nissan Skyline R34 com o LB-ER34 Super Silhouette. */
 export const R34 = {
   id: "r34",
@@ -15,11 +19,17 @@ export const R34 = {
   // dólares inteiros, sem frete, pintura, instalação ou impostos
   source: { url: "https://libertywalk.co.jp/bodykit/lb-er34-super-silhouette-skyline/", readOn: "22/12/2026" },
   slots: [
-    // o site só dá preço para o conjunto: para-choques, para-lamas com saias, difusor, asa e capô
-    { id: "kit", label: "Kit completo", options: [{ id: "lb", code: "ek", label: "LB-ER34 Super Silhouette", material: "FRP", price: 26730 }] },
+    // o site só dá preço para o conjunto, 26.730: a soma destas peças precisa dar isso
+    { id: "bumper", label: "Para-choque", options: [{ id: "lb", code: "eb", label: "Para-choque dianteiro LB", material: "FRP", price: 3060, kitOnly: SPLIT }] },
+    { id: "hood", label: "Capô", options: [{ id: "lb", code: "eh", label: "Capô LB", material: "FRP", price: 4460, kitOnly: SPLIT }] },
+    { id: "fenders", label: "Para-lamas", options: [{ id: "lb", code: "ef", label: "Para-lamas largos e saias LB", material: "FRP", price: 11420, kitOnly: SPLIT }] },
+    // juntos: sem o difusor, o escape do kit fica solto; com o para-choque de fábrica, as ponteiras furam o difusor
+    { id: "tail", label: "Traseira", options: [{ id: "lb", code: "er", label: "Para-choque traseiro e difusor LB", material: "FRP", price: 5560, kitOnly: SPLIT }] },
+    { id: "wing", label: "Asa", options: [{ id: "lb", code: "eg", label: "Asa LB", material: "FRP", price: 2230, kitOnly: SPLIT }] },
     { id: "wheels", label: "Rodas", options: [{ id: "se-f1m", code: "ew", label: "LB-WORKS Forged SE-F1M", price: 10700 }] },
     { id: "suspension", label: "Suspensão", options: [{ id: "d2", code: "ea", label: "Suspensão a ar D2", price: 4800 }] },
   ],
+  kits: [{ id: "lb", label: "LB-ER34 Super Silhouette", about: "FRP", code: "ek", parts: { bumper: "lb", hood: "lb", fenders: "lb", tail: "lb", wing: "lb" } }],
   thumbs: "thumbs/r34",
   rim: "c3c7cc",
 
@@ -35,16 +45,20 @@ export const R34 = {
     ],
   },
   camber: { stock: 6, wide: 8 },
-  // lábio do para-choque e aletas do difusor
-  ground: [{ clear: 122, reach: 2.488 }, { clear: 89, reach: 2.39 }],
-  wideHint: "Com o kit, o carro desce bem mais.",
+  // lábio do para-choque e, atrás, a ponta do para-choque de fábrica ou as aletas do difusor
+  ground: [
+    { slot: "bumper", stock: { clear: 104, reach: 2.256, tyre: SNUG }, lb: { clear: 122, reach: 2.488 } },
+    { slot: "tail", stock: { clear: 141, reach: 1.808, tyre: SNUG }, lb: { clear: 89, reach: 2.39 } },
+  ],
+  wideHint: "Com os para-lamas largos, o carro desce bem mais.",
 
   model: "r34.glb",
   nodes: {
-    kit: {
-      stock: ["bumper_front_stock", "fenders_stock", "bumper_rear_stock", "exhaust_stock", "wing_stock"],
-      lb: ["bumper_front_lb", "fenders_lb", "hood_lb", "bumper_rear_lb", "diffuser_lb", "exhaust_lb", "wing_lb"],
-    },
+    bumper: { stock: ["bumper_front_stock"], lb: ["bumper_front_lb"] },
+    hood: { stock: [], lb: ["hood_lb"] }, // relevos sobre o capô de fábrica
+    fenders: { stock: ["fenders_stock"], lb: ["fenders_lb"] },
+    tail: { stock: ["bumper_rear_stock", "exhaust_stock"], lb: ["bumper_rear_lb", "diffuser_lb", "exhaust_lb"] },
+    wing: { stock: ["wing_stock"], lb: ["wing_lb"] },
     wheels: { stock: wheels("wheel_"), "se-f1m": wheels("wheel_lb_") },
     suspension: { stock: [], d2: [] },
   },

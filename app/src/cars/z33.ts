@@ -1,7 +1,8 @@
+import type { Build } from "../build/catalog";
 import type { CarSpec } from "./types";
 
 const wheels = (prefix: string) => ["fl", "fr", "rl", "rr"].map((w) => prefix + w);
-const KIT = ["bumper_front_lb", "fenders_lb", "hood_lb", "bumper_rear_lb", "wing_lb"];
+const KIT: Build = { bumper: "lb", hood: "lb", fenders: "lb", tail: "lb", wing: "lb" };
 
 /** Nissan 350Z com o kit LB-WORKS Z33. */
 export const Z33 = {
@@ -11,25 +12,29 @@ export const Z33 = {
   chassis: "Z33",
   number: "33",
   decalAt: [0.6, 0.58],
-  note: "O site vende os difusores à parte: o dianteiro custa US$ 605 e os laterais, US$ 702. A segunda opção do kit já soma os dois.",
+  note: "O kit do site não inclui o difusor dianteiro nem os laterais, vendidos à parte. A segunda opção soma os dois.",
 
   // dólares inteiros, sem frete, pintura, instalação ou impostos
   source: { url: "https://libertywalk.co.jp/bodykit/lb-works-nissan-z33/", readOn: "22/12/2026" },
   slots: [
-    {
-      id: "kit",
-      label: "Kit completo",
-      options: [
-        { id: "lb", code: "zk", label: "LB-WORKS Z33", material: "FRP", price: 5860 },
-        { id: "lb-d", code: "zd", label: "LB-WORKS Z33 com difusores", material: "FRP", price: 5860 + 605 + 702 },
-      ],
-    },
+    { id: "bumper", label: "Para-choque", options: [{ id: "lb", code: "zb", label: "Para-choque dianteiro LB", material: "FRP", price: 740 }] },
+    { id: "splitter", label: "Difusor dianteiro", options: [{ id: "lb", code: "zf", label: "Difusor dianteiro LB", material: "FRP", price: 605 }] },
+    { id: "hood", label: "Capô", options: [{ id: "lb", code: "zh", label: "Capô com dutos LB", material: "FRP", price: 1080 }] },
+    // os dianteiros custam 810; os largos, sem preço avulso, são o que falta para os 5.860 do kit
+    { id: "fenders", label: "Para-lamas", options: [{ id: "lb", code: "zl", label: "Para-lamas largos LB", material: "FRP", price: 810 + 1950, kitOnly: "o site só vende os alargadores no kit. O valor é o do kit menos as outras peças." }] },
+    { id: "sides", label: "Difusores laterais", options: [{ id: "lb", code: "zs", label: "Difusores laterais LB", material: "FRP", price: 702 }] },
+    { id: "tail", label: "Traseira", options: [{ id: "lb", code: "zr", label: "Para-choque traseiro LB", material: "FRP", price: 740 }] },
+    { id: "wing", label: "Asa", options: [{ id: "lb", code: "zg", label: "Asa LB", material: "FRP", price: 540 }] },
     { id: "wheels", label: "Rodas", options: [{ id: "se-6r", code: "zw", label: "LB-WORKS Forged SE-6R", price: 11600 }] },
     {
       id: "suspension",
       label: "Suspensão",
       options: [{ id: "d2", code: "za", label: "Suspensão a ar D2", price: 4800, estimated: "a página do 350Z não lista suspensão. O valor é o da suspensão do Skyline." }],
     },
+  ],
+  kits: [
+    { id: "lb", label: "LB-WORKS Z33", about: "sem difusores", code: "zk", parts: { ...KIT, splitter: undefined, sides: undefined } },
+    { id: "lb-d", label: "LB-WORKS Z33", about: "com difusores", code: "zd", parts: { ...KIT, splitter: "lb", sides: "lb" } },
   ],
   thumbs: "thumbs/z33",
   rim: "c3c7cc",
@@ -47,18 +52,22 @@ export const Z33 = {
     ],
   },
   camber: { stock: 2, wide: 8 },
-  wideHint: "Com o kit, o carro desce bem mais.",
+  wideHint: "Com os para-lamas largos, o carro desce bem mais.",
 
   model: "z33.glb",
   nodes: {
-    kit: {
-      stock: ["bumper_front_stock", "arches_stock", "hood", "bumper_rear_stock"],
-      lb: KIT,
-      "lb-d": [...KIT, "front_diffuser_lb", "side_diffuser_lb"],
-    },
+    bumper: { stock: ["bumper_front_stock"], lb: ["bumper_front_lb"] },
+    splitter: { stock: [], lb: ["front_diffuser_lb"] },
+    hood: { stock: ["hood"], lb: ["hood_lb"] },
+    fenders: { stock: ["arches_stock", "bumper_edge_stock"], lb: ["fenders_lb", "flares_front_lb", "flares_front_fit"] },
+    sides: { stock: [], lb: ["side_diffuser_lb"] },
+    tail: { stock: ["bumper_rear_stock"], lb: ["bumper_rear_lb"] },
+    wing: { stock: [], lb: ["wing_lb"] },
     wheels: { stock: wheels("wheel_"), "se-6r": wheels("wheel_lb_") },
     suspension: { stock: [], d2: [] },
   },
+  // o alargador da frente muda com o para-choque; a beirada do de fábrica não serve ao do kit
+  fits: { flares_front_lb: ["bumper", "lb"], flares_front_fit: ["bumper", "stock"], bumper_edge_stock: ["bumper", "stock"] },
   shell: ["body", "door_l", "door_r", "glass_l", "glass_r", "headlights_stock", "taillights_stock", "fenders_front_stock", "exhaust_stock"],
   // sem motor no modelo de origem, o capô não abre; a tampa traseira é uma peça só com o teto
   inside: ["interior"],

@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Build } from "./build/catalog";
 import { useBuild } from "./build/store";
 import { carOf, type CarSpec } from "./cars";
@@ -10,13 +10,18 @@ import { stageFor } from "./car/reel";
 import type { ViewId } from "./car/views";
 import { failureText } from "./failure";
 import { Cars } from "./ui/Cars";
+import { Choose } from "./ui/Choose";
+import { useChoosing } from "./ui/choosing";
 import { Dock, tabsOf, type Section } from "./ui/Dock";
+import { Focus } from "./ui/Focus";
 import { Icon } from "./ui/Icon";
 import { List } from "./ui/List";
 import { Reel } from "./ui/Reel";
 import { Settings } from "./ui/Settings";
+import { Sheet } from "./ui/Sheet";
 import { Total } from "./ui/Total";
 import { useCamera } from "./ui/useCamera";
+import { useGlide } from "./ui/useGlide";
 import { useReel } from "./ui/useReel";
 import { useStill } from "./ui/useStill";
 
@@ -59,10 +64,22 @@ class CarBoundary extends Component<{ car: CarSpec; children: ReactNode }, { err
   }
 }
 
+/** A escolha do carro abre a visita. O configurador só é montado depois dela e, dali em diante, espera parado por baixo. */
 export default function App() {
+  const { open, entered, leaving } = useChoosing();
+  return (
+    <>
+      {entered && <Configurator covered={open} leaving={leaving} />}
+      {(open || leaving) && <Choose />}
+    </>
+  );
+}
+
+function Configurator({ covered, leaving }: { covered: boolean; leaving: boolean }) {
   const { build, past, undo } = useBuild();
   const { shot, current, look, grab } = useCamera();
   const still = useStill();
+  const cameras = useGlide<HTMLElement>(current);
   const car = carOf(build);
   const [chosen, setSection] = useState<Section>("kit");
   // desfazer ou abrir um link pode trocar para um carro que não vende a peça aberta
@@ -71,10 +88,24 @@ export default function App() {
   const [preview, setPreview] = useState<Build | null>(null);
   const [listing, setListing] = useState(false);
   const [setting, setSetting] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const gear = useRef<HTMLButtonElement>(null);
+  const left = useRef(false);
+  const leaveFocus = useCallback(() => {
+    left.current = true;
+    setFocus(false);
+  }, []);
+  // a engrenagem só volta a aceitar o teclado depois de reaparecer
+  useEffect(() => {
+    if (focus || !left.current) return;
+    left.current = false;
+    gear.current!.focus();
+  }, [focus]);
   const [opened, setOpened] = useState<ReadonlySet<OpeningId>>(SHUT);
   const [lights, setLights] = useState(LIGHTS_OFF);
   const flip = useCallback((lamp: keyof Lights) => setLights((now) => ({ ...now, [lamp]: !now[lamp] })), []);
   const [stage, setStage] = useState(savedStage);
+  const stages = useGlide<HTMLDivElement>(stage);
   const go = (id: StageId) => {
     setStage(id);
     saveStage(id);
@@ -91,7 +122,8 @@ export default function App() {
     (node: string) => {
       const action = pickAction(node, car);
       if (!action) return;
-      if ("section" in action) return open(action.section);
+      // no foco não há menu para abrir, e a câmera é de quem está olhando
+      if ("section" in action) return focus ? undefined : open(action.section);
       if ("lights" in action) return flip(action.lights);
       setOpened((now) => {
         const next = new Set(now);
@@ -99,10 +131,10 @@ export default function App() {
         return next;
       });
     },
-    [car, open, flip],
+    [car, focus, open, flip],
   );
   const [ready, setReady] = useState(false);
-  const { take, waking, start, next } = useReel(car, ready, !still && !listing && !setting);
+  const { take, waking, start, next } = useReel(car, ready, !still && !listing && !setting && !focus && !covered);
   const resting = take !== null;
   // quem segurava "Ver original" solta o dedo já no modo descanso, onde o botão não escuta
   useEffect(() => {
@@ -113,7 +145,7 @@ export default function App() {
   const release = () => setOriginal(false);
 
   return (
-    <main data-reel={resting || undefined}>
+    <main inert={covered} data-reel={resting || undefined} data-focus={focus || undefined}>
       <div className="stage">
         <div className="car">
           <CarBoundary car={car}>
@@ -130,17 +162,19 @@ export default function App() {
               reel={take}
               onTakeEnd={next}
               onReady={setReady}
+              paused={covered}
+              veiled={leaving}
             />
           </CarBoundary>
         </div>
         <header>
           <Cars />
           <Total />
-          <button type="button" className="gear" aria-label="Configurações" title="Configurações" onClick={() => setSetting(true)}>
+          <button ref={gear} type="button" className="gear" aria-label="Configurações" title="Configurações" onClick={() => setSetting(true)}>
             <Icon name="gear" />
           </button>
         </header>
-        <div className="stages" role="group" aria-label="Cenários">
+        <div ref={stages} className="stages" role="group" aria-label="Cenários">
           {STAGE_IDS.map((id) => (
             <button key={id} type="button" aria-pressed={stage === id} onClick={() => go(id)}>
               <Icon name={id} />
@@ -148,7 +182,7 @@ export default function App() {
             </button>
           ))}
         </div>
-        <nav className="cameras" aria-label="Câmeras">
+        <nav ref={cameras} className="cameras" aria-label="Câmeras">
           {CAMERAS.map(({ id, label }) => (
             <button key={id} type="button" aria-current={current === id || undefined} onClick={() => look(id)}>
               <Icon name={id as "start" | "front" | "side" | "rear"} />
@@ -199,8 +233,13 @@ export default function App() {
       </div>
       <Dock section={section} open={open} preview={setPreview} />
       {(resting || waking) && <Reel car={car} place={STAGES[place].label} waking={!resting} />}
-      {listing && <List onClose={() => setListing(false)} />}
-      {setting && <Settings onClose={() => setSetting(false)} />}
+      <Sheet open={listing} title="Sua montagem" onClose={() => setListing(false)}>
+        <List />
+      </Sheet>
+      <Sheet open={setting} title="Configurações" onClose={() => setSetting(false)}>
+        <Settings onFocus={() => setFocus(true)} />
+      </Sheet>
+      {focus && <Focus onLeave={leaveFocus} />}
     </main>
   );
 }

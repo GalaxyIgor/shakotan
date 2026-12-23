@@ -1,11 +1,18 @@
 import { carOf, CARS, factory, type CarSpec } from "../cars";
 import type { Build } from "./build";
+import type { SlotId, TuneId } from "./catalog";
 import { readTune, tidy, TUNE_IDS, TUNES } from "./tune";
 
 const VERSION = 1;
-const partsOf = (car: CarSpec) => new Map(car.slots.flatMap((s) => s.options.map((o) => [o.code, { id: s.id, value: o.id }] as const)));
+type Part = { id: SlotId | TuneId; value: string };
+/** O que cada código instala. O de um kit, dos links antigos, vale por todas as peças dele. */
+const partsOf = (car: CarSpec) =>
+  new Map<string, Part[]>([
+    ...car.slots.flatMap((s) => s.options.map((o) => [o.code, [{ id: s.id, value: o.id }]] as [string, Part[]])),
+    ...car.kits.flatMap(({ code, parts }) => (code ? [[code, Object.entries(parts).flatMap(([id, value]) => (value ? [{ id: id as SlotId, value }] : []))] as [string, Part[]]] : [])),
+  ]);
 
-/** Montagem como `1.fb.w2.pc4101c` ou `1.r34.ek`: versão, carro e um código por peça e por ajuste. O GT-R não leva código de carro e, original, não gera texto. */
+/** Montagem como `1.fb.w2.pc4101c` ou `1.r34.eb.eh`: versão, carro e um código por peça e por ajuste. O GT-R não leva código de carro e, original, não gera texto. */
 export function encode(build: Build): string {
   const car = carOf(build);
   const parts = car.slots.flatMap((s) => s.options.filter((o) => o.id === build[s.id]).map((o) => o.code));
@@ -37,9 +44,10 @@ export function decode(hash: string): { build: Build; dropped: string[]; newer: 
   const dropped: string[] = [];
   for (const code of tokens) {
     if (code === car.code) continue;
-    const hit = parts.get(code) ?? readTune(code);
-    if (!hit || (build[hit.id] && build[hit.id] !== hit.value)) dropped.push(code);
-    else build[hit.id] = hit.value;
+    const tune = readTune(code);
+    const hits = parts.get(code) ?? (tune ? [tune] : []);
+    if (!hits.length || hits.some((h) => build[h.id] && build[h.id] !== h.value)) dropped.push(code);
+    else for (const h of hits) build[h.id] = h.value;
   }
   return { build: tidy(build), dropped, newer: version > VERSION };
 }

@@ -32,7 +32,7 @@ export const GTR = {
       ],
     },
     // não existe avulso no site: é o preço do kit menos as outras peças
-    { id: "fenders", label: "Para-lamas", options: [{ id: "lb", code: "wf", label: "Para-lamas largos LB", material: "FRP", price: 3500 }] },
+    { id: "fenders", label: "Para-lamas", options: [{ id: "lb", code: "wf", label: "Para-lamas largos LB", material: "FRP", price: 3500, kitOnly: "o site só vende esta peça no kit." }] },
     { id: "headlights", label: "Faróis", options: [{ id: "alpharex", code: "hl", label: "Faróis AlphaRex", material: "LED", price: 4400 }] },
     { id: "taillights", label: "Lanternas", options: [{ id: "alpharex", code: "tl", label: "Lanternas AlphaRex", material: "LED", price: 2530 }] },
     { id: "wheels", label: "Rodas", options: [{ id: "se-f1m", code: "sw", label: "LB-WORKS Forged SE-F1M, aro 20", price: 12700 }] },

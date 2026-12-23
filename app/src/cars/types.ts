@@ -8,6 +8,9 @@ type V3 = [number, number, number];
 /** Curso até o pneu encostar, em mm. Por eixo (frente, traseira): linhas de 0° a 8° de cambagem, de 2 em 2; colunas de −20 a +20 mm de offset, de 10 em 10. */
 export type Travel = [number[][], number[][]];
 
+/** Altura do chão em mm e distância do meio do carro em m. */
+type Tip = { clear: number; reach: number };
+
 /** Tudo o que muda de um carro para outro. Um carro novo é um arquivo destes, um modelo em `public/models` e uma linha em index.ts. */
 export type CarSpec = {
   id: CarId;
@@ -24,8 +27,8 @@ export type CarSpec = {
 
   source: { url: string; readOn: string };
   slots: Slot[];
-  /** Atalhos que juntam peças avulsas. Sem eles, a aba Kit mostra a posição `kit`. */
-  kits?: { id: string; label: string; about: string; parts: Build }[];
+  /** Atalhos que juntam peças avulsas. `code`: o que os links antigos traziam no lugar das peças. Continua abrindo; nunca mude nem reaproveite. */
+  kits: { id: string; label: string; about: string; parts: Build; code?: string }[];
   /** Pasta das fotos das opções, dentro de `public`. */
   thumbs: string;
   /** Cor de fábrica das rodas originais. A das LB é sempre preta. */
@@ -34,14 +37,16 @@ export type CarSpec = {
   travel: { stock: Travel; wide: Travel };
   /** Cambagem que ainda deixa o carro rodar na altura original, em graus. */
   camber: { stock: number; wide: number };
-  /** Pontas que chegam ao chão antes de o pneu encostar: altura do chão em mm e distância do meio do carro em m, na frente e atrás. */
-  ground?: { clear: number; reach: number }[];
+  /** Pontas que chegam ao chão antes de o pneu encostar, na frente e atrás, conforme a peça da posição `slot`. Valem com os para-lamas largos. `tyre`: curso, em mm, até o pneu encostar nela, de 0° a 8° de cambagem. */
+  ground?: { slot: SlotId; stock: Tip & { tyre: number[] }; lb: Tip }[];
   /** Como a página diz que o carro largo desce mais. */
   wideHint: string;
 
   model: string;
   /** Nós do modelo 3D de cada opção. `stock` é o que aparece sem escolha. */
   nodes: Partial<Record<SlotId, { stock: string[]; [option: string]: string[] }>>;
+  /** Nós que só aparecem com a posição vizinha nesta opção: é como uma peça se ajusta à do lado. */
+  fits?: Record<string, [slot: SlotId, option: string]>;
   /** Lataria comum a todas as montagens. */
   shell: string[];
   /** Só aparecem com alguma parte aberta. */

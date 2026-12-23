@@ -23,25 +23,26 @@ const GAP = 0.4;
 const TURN = 0.8; // tempo para a câmera ir da frente para a traseira
 const SETTLE = 0.35;
 const MAX_FRAME = 0.05; // aba escondida: o tempo parado não conta
-const FRONT: SlotId[] = ["kit", "bumper", "headlights", "fenders", "wheels", "suspension"];
-export const REAR: SlotId[] = ["diffuser", "exhaust", "taillights", "wing"];
+const FRONT: SlotId[] = ["bumper", "splitter", "hood", "headlights", "fenders", "sides", "wheels", "suspension"];
+export const REAR: SlotId[] = ["tail", "diffuser", "exhaust", "taillights", "wing"];
 
 /** De onde a peça chega e para onde a antiga sai, em metros. */
 const FROM: Partial<Record<SlotId, V3>> = {
   bumper: [0, 0.02, 0.75],
+  splitter: [0, 0.02, 0.75],
+  hood: [0, 0.4, 0],
+  tail: [0, -0.02, -0.65],
   diffuser: [0, -0.02, -0.65],
   exhaust: [0, 0, -0.6],
   wing: [0, 0.55, -0.25],
 };
-/** No kit vendido inteiro, cada peça se move como a peça avulsa equivalente. */
-const LIKE: [string, SlotId][] = [["bumper_front", "bumper"], ["bumper_rear", "diffuser"], ["diffuser", "diffuser"], ["exhaust", "exhaust"], ["wing", "wing"], ["fenders", "fenders"], ["arches", "fenders"], ["front_diffuser", "bumper"], ["side_diffuser", "fenders"]];
 const REST: NodePose = { offset: [0, 0, 0], stretch: 1, spin: 0 };
 
 export function plan(from: Build, to: Build): Step[] {
   const changed = (slots: SlotId[]) => slots.filter((s) => from[s] !== to[s]);
   const front = changed(FRONT);
   const rear = changed(REAR);
-  const length = (s: SlotId) => (s === "suspension" || s === "kit" ? 1 : LENGTH);
+  const length = (s: SlotId) => (s === "suspension" ? 1 : LENGTH);
   const rearStart = front.length ? front.length * GAP + TURN : 0;
   return [
     ...front.map((slot, i) => ({ slot, start: i * GAP, length: length(slot) })),
@@ -59,11 +60,7 @@ const SWAP = 0.25; // fração do passo em que a peça antiga já saiu
 
 function moving(slot: SlotId, node: string, away: number): NodePose {
   if (away === 0) return REST;
-  if (slot === "kit") {
-    const like = LIKE.find(([start]) => node.startsWith(start));
-    return like ? moving(like[1], node, away) : { ...REST, offset: [0, 0.4 * away, 0] };
-  }
-  if (slot === "fenders") return { ...REST, stretch: 1 + 0.55 * away };
+  if (slot === "fenders" || slot === "sides") return { ...REST, stretch: 1 + 0.55 * away };
   if (slot === "wheels") return { offset: [(node.endsWith("l") ? 1 : -1) * 0.9 * away, 0, 0], stretch: 1, spin: away * Math.PI * 1.5 };
   const v = FROM[slot];
   return v ? { ...REST, offset: [v[0] * away, v[1] * away, v[2] * away] } : REST;
@@ -85,7 +82,7 @@ export function pose(from: Build, to: Build, t: number, steps = plan(from, to)):
     const away = leaving ? (u / SWAP) ** 2 * 0.6 : (1 - (u - SWAP) / (1 - SWAP)) ** 3;
     for (const n of nodesOf(leaving ? from : to, slot)) nodes.set(n, moving(slot, n, away));
   }
-  const widening = smooth(at.get("kit") ?? at.get("fenders") ?? 1);
+  const widening = smooth(at.get("fenders") ?? 1);
   let bob = 0;
   for (const s of steps) {
     const since = t - s.start - s.length;

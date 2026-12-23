@@ -1,0 +1,87 @@
+/* Movimento da interface, num lugar só. Quem pediu menos animação no sistema fica sem nada disto.
+   Só transform e opacity no que se move: o navegador anima à parte, sem disputar com a cena 3D. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease: cubic-bezier(0.2, 0.9, 0.3, 1); --stamp: cubic-bezier(0.3, 1.7, 0.5, 1); --quick: 0.14s; --move: 0.28s; }
+
+  /* a cor do texto acompanha o adesivo que desliza por baixo (useGlide) */
+  :is(.tabs, .parts, .stages, .cameras, .lights) button { transition: color var(--quick); }
+  /* cada luz tem o próprio adesivo: acende de baixo para cima */
+  .lights button::before { background: var(--body); scale: 1 0; transform-origin: bottom; transition: scale 0.2s var(--ease); }
+  .lights [aria-pressed="true"]::before { scale: 1; }
+
+  /* conteúdo da aba: entra pelo lado para onde se andou (--dir: 1 à frente, -1 atrás) */
+  .choices { overflow-x: clip; }
+  .choices :is(.option, .swatches, .picker, .slider, .buttons, .plate, .note, .parts button) { animation: enter var(--move) var(--ease) backwards; }
+  .choices :is(.option, .slider):nth-child(2) { animation-delay: 0.03s; }
+  .choices :is(.option, .slider):nth-child(3) { animation-delay: 0.06s; }
+  .choices :is(.option, .slider):nth-child(4) { animation-delay: 0.09s; }
+  .choices :is(.option, .slider):nth-child(n + 5) { animation-delay: 0.12s; }
+  @keyframes enter { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 36px)); } }
+
+  /* escolher: o cartão cede ao toque e a cor assenta */
+  .option { transition: background-color var(--quick), border-color var(--quick), color var(--quick), scale var(--quick); }
+  .option small { transition: color var(--quick); }
+  :is(.option, .primary, .leave):active { scale: 0.97; }
+  .primary { transition: background-color var(--quick), scale var(--quick); }
+  .swatch i { transition: translate var(--quick) var(--ease), border-color var(--quick), box-shadow var(--quick); }
+  .swatch:active i { translate: 0 2px; }
+  @media (hover: hover) {
+    .swatch:hover:not(:active) i { translate: 0 -3px; }
+  }
+  input[type="range"]::-webkit-slider-thumb { transition: scale var(--quick); }
+  input[type="range"]:active::-webkit-slider-thumb { scale: 1.15; }
+  input[type="range"]::-moz-range-thumb { transition: scale var(--quick); }
+  input[type="range"]:active::-moz-range-thumb { scale: 1.15; }
+
+  /* 改: carimbado quando a peça muda, não quando a aba abre */
+  .parts .kai { transition: scale 0.3s var(--stamp), opacity 0.1s, width 0.18s var(--ease), margin 0.18s var(--ease); }
+  .parts .kai[data-off] { scale: 2.2; }
+  .notice, .said { animation: drop var(--move) var(--ease); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+
+  /* fichas: sobem ao abrir, e saem mais depressa do que entram */
+  .list, .list::backdrop { transition: opacity 0.16s, transform 0.16s ease-in, overlay 0.16s allow-discrete, display 0.16s allow-discrete; }
+  .list { opacity: 0; transform: translateY(16px); pointer-events: none; }
+  .list::backdrop { opacity: 0; }
+  .list[open] { opacity: 1; transform: none; pointer-events: auto; transition-duration: var(--move); transition-timing-function: var(--ease); }
+  .list[open]::backdrop { opacity: 1; transition-duration: 0.2s; }
+
+  /* modo foco: cada adesivo sai pela borda em que está colado, e volta por ela */
+  main { overflow: clip; }
+  .cameras { --away: translateX(100%); }
+  /* em pé, as câmeras são uma fila sob a faixa do topo (a mesma condição de style.css) */
+  @media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 560px), (max-width: 639px) {
+    .cameras { --away: translateY(-100%); }
+  }
+  header, .stages, .cameras, .lights, .tools { transition: transform var(--move) var(--ease), opacity 0.2s, display 0.2s allow-discrete; }
+  main[data-focus] :is(header, .stages, .cameras, .lights, .tools) { opacity: 0; pointer-events: none; }
+  main[data-focus] header { transform: translateY(-100%); }
+  main[data-focus] .stages { transform: translateX(-100%); }
+  main[data-focus] .cameras { transform: var(--away); }
+  main[data-focus] :is(.lights, .tools) { transform: translateY(100%); }
+  .leave { animation: drop var(--move) var(--ease) backwards; transition: opacity var(--quick), scale var(--quick); }
+
+  @starting-style {
+    .list[open] { opacity: 0; transform: translateY(32px); }
+    .list[open]::backdrop { opacity: 0; }
+    header, .stages, .cameras, .lights, .tools { opacity: 0; }
+    header { transform: translateY(-100%); }
+    .stages { transform: translateX(-100%); }
+    .cameras { transform: var(--away); }
+    .lights, .tools { transform: translateY(100%); }
+  }
+
+  /* carregando: espera um instante, para o carro que já baixou entrar sem piscar o símbolo */
+  .loading { animation: appear 0.15s 0.2s backwards; transition: opacity 0.2s; }
+  .loading svg { animation: spin 1s linear infinite; }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes spin { to { rotate: 1turn; } }
+
+  /* modo descanso: as faixas de cinema se fecham e o letreiro entra depois */
+  .reel::before { animation: bar-top 0.5s var(--ease); }
+  .reel::after { animation: bar-bottom 0.5s var(--ease); }
+  .reel :is(.reel-car, .reel-place, .reel-fine) { animation: credit 0.5s 0.25s var(--ease) backwards; }
+  @keyframes bar-top { from { transform: translateY(-100%); } }
+  @keyframes bar-bottom { from { transform: translateY(100%); } }
+  @keyframes credit { from { opacity: 0; transform: translateX(-20px); } }
+}

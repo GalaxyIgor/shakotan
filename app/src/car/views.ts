@@ -17,12 +17,15 @@ export const VIEWS: Record<ViewId, Framing> = {
   front: { target: [0, 0.6, 0], from: [0, 0.1, 1], width: 1.4, height: 1.1, depth: 2.5 },
   side: { target: [0, 0.6, 0], from: [1, 0.06, 0], width: 2.65, height: 1.2, depth: 1.2 },
   rear: { target: [0, 0.6, 0], from: [0, 0.14, -1], width: 1.4, height: 1.1, depth: 2.5 },
-  kit: { target: [0, 0.6, 0], from: [0.55, 0.13, 0.82], ...WHOLE },
   bumper: { target: [0, 0.5, 1.7], from: [0.42, 0.16, 1], width: 1.3, height: 0.75, depth: 0.7 },
+  splitter: { target: [0, 0.4, 1.7], from: [0.42, 0.16, 1], width: 1.3, height: 0.75, depth: 0.7 },
+  hood: { target: [0, 0.75, 1.3], from: [0.4, 0.5, 1], width: 1.25, height: 0.75, depth: 0.9 },
   headlights: { target: [0.25, 0.66, 1.7], from: [0.3, 0.26, 1], width: 1.0, height: 0.55, depth: 0.5 },
   fenders: { target: [0, 0.6, 0], from: [1, 0.2, 0.62], ...WHOLE },
+  sides: { target: [0.4, 0.4, 0], from: [1, 0.12, 0.4], width: 1.9, height: 0.8, depth: 1.2 },
   wheels: { target: [0.7, 0.45, 0.9], from: [1, 0.1, 0.42], width: 1.15, height: 0.75, depth: 0.6 },
   suspension: { target: [0, 0.6, 0], from: [1, 0.05, 0.22], width: 2.65, height: 1.2, depth: 1.5 },
+  tail: { target: [0, 0.5, -1.8], from: [0.42, 0.1, -1], width: 1.35, height: 0.8, depth: 0.7 },
   diffuser: { target: [0, 0.42, -1.8], from: [0.42, 0.06, -1], width: 1.25, height: 0.7, depth: 0.7 },
   exhaust: { target: [0.25, 0.42, -1.9], from: [0.42, 0.1, -1], width: 0.95, height: 0.55, depth: 0.5 },
   plate: { target: [0, 0.62, -2.3], from: [0.12, 0.12, -1], width: 0.8, height: 0.5, depth: 0.3 },
@@ -30,10 +33,18 @@ export const VIEWS: Record<ViewId, Framing> = {
   wing: { target: [0, 0.95, -1.5], from: [0.55, 0.3, -1], width: 1.45, height: 0.8, depth: 0.8 },
 };
 
+/** Em tela mais estreita que isso a câmera se afastaria até entrar nas fachadas de Tokyo, a 8,6 m: ela para, e a lente abre. */
+const NARROW = 1.3;
+/** Abertura vertical da lente, em graus, para uma tela desta proporção (largura sobre altura). */
+export function lensOf(aspect: number): number {
+  if (aspect >= NARROW) return FOV;
+  return (Math.atan((Math.tan((FOV * Math.PI) / 360) * NARROW) / aspect) * 360) / Math.PI;
+}
+
 export function viewFor(id: ViewId, aspect: number, car = CARS[0]): View {
   const { target, from, width, height, depth } = car.views?.[id] ?? VIEWS[id];
   const tan = Math.tan((FOV * Math.PI) / 360);
-  const distance = Math.max(width / (tan * aspect), height / tan) + depth;
+  const distance = Math.max(width / (tan * Math.max(aspect, NARROW)), height / tan) + depth;
   const position = new Vector3(...from).setLength(distance).add(new Vector3(...target));
   return { position: position.toArray(), target };
 }
@@ -61,7 +72,7 @@ export function shotsFor(from: Build, to: Build): { id: ViewId; at: number }[] {
   if (from.car !== to.car) return [{ id: "start", at: 0 }];
   const steps = plan(from, to);
   if (steps.length === 0) return [];
-  if (steps.length === 1) return [{ id: steps[0].slot === "kit" ? "start" : steps[0].slot, at: 0 }];
+  if (steps.length === 1) return [{ id: steps[0].slot, at: 0 }];
   const rear = steps.find((s) => REAR.includes(s.slot));
   if (!rear) return [{ id: "start", at: 0 }];
   if (rear === steps[0]) return [{ id: "rear34", at: 0 }];

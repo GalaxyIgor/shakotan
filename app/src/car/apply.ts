@@ -1,5 +1,6 @@
-import { Quaternion, Vector3, type Object3D } from "three";
+import { Quaternion, Vector3, type Mesh, type Object3D } from "three";
 import { CLOSED, openingOf, OPENING_IDS, OPENINGS, windowOf, type Amounts } from "./openings";
+import { PARKED, type Ride } from "./motion";
 import { leanAt, type Pane } from "./pane";
 import { lean, LEVEL, seat } from "./stance";
 import { CARS } from "../cars";
@@ -7,7 +8,10 @@ import type { Pose } from "./timeline";
 import type { Stance } from "../build/tune";
 
 const AXLE = new Vector3(1, 0, 0);
+/** Presas no eixo: a pinça e o que vai escrito nela não giram com a roda. */
+const HELD = /^(caliper|trim)/;
 const turn = new Quaternion();
+const back = new Quaternion();
 const pivot = new Vector3();
 const axis = new Vector3();
 
@@ -41,11 +45,11 @@ export function swing(point: Vector3, part: Object3D, amount: number): Quaternio
 }
 
 /** Aplica a pose ao modelo. Pode ser chamada quantas vezes for preciso: nada se acumula. */
-export function applyPose(nodes: Map<string, Object3D>, pose: Pose, open: Amounts = CLOSED, stance: Stance = LEVEL, size = CARS[0].size): void {
+export function applyPose(nodes: Map<string, Object3D>, pose: Pose, open: Amounts = CLOSED, stance: Stance = LEVEL, size = CARS[0].size, ride: Ride = PARKED): void {
   const { inset } = size;
   const { trackOffsetFront = inset, trackOffsetRear = inset } = nodes.get("fenders_lb")!.userData;
   const { y: level, tilt } = seat(stance.drop, size);
-  const height = level + pose.bob;
+  const height = level + pose.bob + ride.shake;
 
   for (const [name, node] of nodes) {
     const p = pose.nodes.get(name);
@@ -66,7 +70,12 @@ export function applyPose(nodes: Map<string, Object3D>, pose: Pose, open: Amount
       const out = ((axle ? trackOffsetRear : trackOffsetFront) - inset) * pose.wide + stance.offset[axle] / 1000;
       const { rise, turn: camber } = lean(stance.camber[axle], side, size);
       node.position.set(base.position.x + side * out + x, base.position.y + rise + y, base.position.z + z);
-      node.quaternion.copy(base.turn).premultiply(turn.setFromAxisAngle(AXLE, p.spin)).premultiply(camber);
+      node.quaternion.copy(base.turn).premultiply(turn.setFromAxisAngle(AXLE, p.spin + ride.roll)).premultiply(camber);
+      for (const part of node.children) {
+        const { material } = part as Mesh;
+        // desfaz só o giro de rodar, no eixo como a roda o vê (as de um lado são a mesma peça virada)
+        if (material && !Array.isArray(material) && HELD.test(material.name)) part.quaternion.setFromAxisAngle(pivot.copy(AXLE).applyQuaternion(back.copy(base.turn).invert()), -ride.roll);
+      }
       continue;
     }
     node.position.set(x, y, z);

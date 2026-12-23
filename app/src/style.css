@@ -22,7 +22,10 @@ small { font: 400 14px/1.25 Barlow, sans-serif; color: var(--dim); }
 main { height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
 .stage { position: relative; min-width: 0; min-height: 0; }
 .car { position: absolute; inset: 0; touch-action: none; }
-.loading { position: absolute; inset: 0; display: grid; place-content: center; font: 400 20px/1.2 var(--poster); color: var(--body); }
+/* carregando: roda em traço fino; a sombra a separa de cenários claros */
+.loading { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; pointer-events: none; filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.65)); }
+.loading[data-done] { opacity: 0; }
+.loading svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
 
 /* faixa de para-brisa */
 header { position: absolute; z-index: 1; inset: 0 0 auto; padding: env(safe-area-inset-top) 14px 0 16px; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--body); pointer-events: none; }
@@ -41,21 +44,27 @@ button:disabled { cursor: default; }
 .stage :focus-visible, .tabs :focus-visible { outline-color: var(--body); box-shadow: inset 0 0 0 3px var(--vinyl); }
 .stage [aria-current]:focus-visible, .stage [aria-pressed="true"]:focus-visible, .tabs [aria-selected="true"]:focus-visible { outline-color: var(--vinyl); box-shadow: none; }
 
+/* o botão ativo de cada fila tem um adesivo por baixo do texto; ele desliza de um botão a outro (ui/useGlide.ts) */
+:is(.cameras, .stages, .lights, .tabs, .parts) { isolation: isolate; }
+:is(.cameras, .stages, .lights, .parts) button { position: relative; }
+:is(.cameras, .stages, .lights, .parts) button::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.cameras [aria-current]::before, :is(.stages, .lights) [aria-pressed="true"]::before { background: var(--body); }
+
 /* adesivos sobre a cena: sempre chapados, para ler sobre qualquer fundo */
 .cameras { position: absolute; right: 0; top: calc(50% + 26px); translate: 0 -50%; display: grid; background: var(--vinyl); color: var(--body); }
 .cameras button { text-align: right; padding-inline: 16px 14px; }
 .cameras button:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
-.cameras [aria-current] { background: var(--body); color: var(--vinyl); }
+.cameras [aria-current] { color: var(--vinyl); }
 /* cenários: o mesmo adesivo, do lado oposto ao das câmeras */
 .stages { position: absolute; left: 0; top: calc(50% + 26px); translate: 0 -50%; display: grid; background: var(--vinyl); color: var(--body); }
 .stages button { text-align: left; padding-inline: 14px 16px; white-space: nowrap; }
 .stages button:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
-.stages [aria-pressed="true"] { background: var(--body); color: var(--vinyl); }
+.stages [aria-pressed="true"] { color: var(--vinyl); }
 /* interruptores das luzes: no meio da fila de baixo; em pé, numa fila própria acima dela */
-.lights { position: absolute; left: 50%; bottom: 0; translate: -50% 0; z-index: 1; display: flex; background: var(--vinyl); color: var(--body); }
+.lights { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: flex; background: var(--vinyl); color: var(--body); }
 .lights button { white-space: nowrap; }
 .lights button:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
-.lights [aria-pressed="true"] { background: var(--body); color: var(--vinyl); }
+.lights [aria-pressed="true"] { color: var(--vinyl); }
 .tools { position: absolute; inset: auto 0 0; display: flex; pointer-events: none; }
 .tools button { pointer-events: auto; white-space: nowrap; background: var(--vinyl); color: var(--body); }
 .tools button:disabled { color: #8e9197; }
@@ -69,7 +78,7 @@ button:disabled { cursor: default; }
 .dock { position: relative; min-width: 0; background: var(--body); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 .notice { padding: 10px 16px; background: var(--primer); border-bottom: 3px solid var(--vinyl); font-weight: 600; overflow-wrap: anywhere; }
 .tabs { display: flex; overflow: hidden; padding: 6px 10px 0; background: var(--vinyl); color: var(--body); }
-.tabs button { position: relative; z-index: 0; flex: 1 1 auto; padding: 12px 4px 11px; font: 400 clamp(13px, 3.9vw, 16px)/1.1 var(--poster); }
+.tabs button { position: relative; flex: 1 1 auto; padding: 12px 4px 11px; font: 400 clamp(13px, 3.9vw, 16px)/1.1 var(--poster); }
 .tabs button::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; transform: skewX(var(--slant)); }
 .tabs button:hover { text-decoration: underline 3px; text-underline-offset: 5px; }
 .tabs [aria-selected="true"] { color: var(--vinyl); text-decoration: none; }
@@ -80,8 +89,10 @@ button:disabled { cursor: default; }
 .parts { padding: 6px 4px 0; align-items: center; }
 .parts button { flex: none; display: flex; align-items: center; gap: 6px; font-size: 19px; }
 .parts button:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
-.parts [aria-current] { background: var(--vinyl); color: var(--body); }
+.parts [aria-current] { color: var(--body); }
+.parts [aria-current]::before { background: var(--vinyl); }
 .kai { flex: none; display: inline-grid; place-content: center; width: 22px; height: 22px; background: var(--on); color: #fff; font: 700 17px/1 "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; }
+.parts .kai[data-off] { width: 0; margin-left: -6px; opacity: 0; }
 .legend { flex: none; display: flex; align-items: center; gap: 6px; padding-inline: 12px; font-size: 14px; color: var(--dim); }
 /* pilha de adesivos, encostados como os de patrocinador no para-lama */
 .options { padding-block: 8px; scroll-padding-inline: 16px; }

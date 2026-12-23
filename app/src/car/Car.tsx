@@ -1,7 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { BufferAttribute, Mesh as ThreeMesh, MeshPhysicalMaterial, MeshStandardMaterial as Standard, PlaneGeometry, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { BufferAttribute, Mesh as ThreeMesh, MeshPhysicalMaterial, MeshStandardMaterial as Standard, PlaneGeometry, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import type { Build } from "../build/catalog";
 import { factory, type CarSpec } from "../cars";
 import { stanceOf, type Stance } from "../build/tune";
@@ -11,8 +11,10 @@ import { Hinges, HINGED, OPENINGS, type Amounts, type OpeningId } from "./openin
 import { lettersReady } from "./garage/livery";
 import { Paint, plateTexture } from "./paint";
 import { type Lights, wireLamps } from "./lamps";
+import { PARKED, ROLL, shakeAt, useMotion, type Ride } from "./motion";
 import { hideInDoor } from "./pane";
 import { assertNodes, nodesIn } from "./parts";
+import { front as revealed, frontAt, PAUSE, REVEAL, revealable } from "./reveal";
 import { Glide } from "./stance";
 import { carbonTexture } from "./textures";
 import { Installer, type Pose } from "./timeline";
@@ -79,24 +81,25 @@ function build3d(scene: Object3D, car: CarSpec) {
   });
 
   const weave = carbonWing(nodes.get("wing_v2") as Mesh | undefined);
-  const show = (pose: Pose, open: Amounts, lights: Lights, stance: Stance) => {
-    applyPose(nodes, pose, open, stance, car.size);
-    weave(pose.carbon);
+  revealable(scene, weave.material);
+  const show = (pose: Pose, open: Amounts, lights: Lights, stance: Stance, ride: Ride) => {
+    applyPose(nodes, pose, open, stance, car.size, ride);
+    weave.on(pose.carbon);
     shine(lights, pose.lamps);
   };
   return { nodes, show, dress, paintwork };
 }
 
 /** Asa ver.2 em CFRP: a mesma peça com trama de carbono, projetada de cima. */
-function carbonWing(wing?: Mesh): (on: boolean) => void {
-  if (!wing) return () => {};
+function carbonWing(wing?: Mesh): { on: (on: boolean) => void; material: Material[] } {
+  if (!wing) return { on: () => {}, material: [] };
   const paint = wing.material;
   const p = wing.geometry.getAttribute("position");
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) uv.set([p.getX(i) * 22, (p.getZ(i) - p.getY(i)) * 22], i * 2);
   wing.geometry.setAttribute("uv", new BufferAttribute(uv, 2));
   const carbon = new MeshPhysicalMaterial({ map: carbonTexture(), roughness: 0.42, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.04 });
-  return (on) => void (wing.material = on ? carbon : paint);
+  return { on: (on) => void (wing.material = on ? carbon : paint), material: [carbon] };
 }
 
 type Props = {
@@ -111,14 +114,19 @@ type Props = {
   /** Botões sobre o carro, posicionados a cada quadro. */
   spots: RefObject<Map<SpotId, HTMLElement>>;
   onPick: (node: string) => void;
+  /** A página de escolha ainda sai da frente: o carro espera para surgir. */
+  veiled: boolean;
+  /** Pronto para surgir: já foi desenhado uma vez, a parte que engasga. */
   onReady: () => void;
+  /** Inteiro à vista. */
+  onShown: () => void;
 };
 const point = new Vector3();
 const facing = new Vector3();
 const toCamera = new Vector3();
 
 /** Um carro só: para trocar, monte outro (`key`). `original` mostra o carro de fábrica com um corte seco; `still` corta sempre. */
-export function Car({ car, rain, build, original, still, opened, lights, spots, onPick, onReady }: Props) {
+export function Car({ car, rain, build, original, still, opened, lights, spots, onPick, veiled, onReady, onShown }: Props) {
   // sem Draco: evita buscar o decodificador em um servidor externo
   const { scene } = useGLTF(modelUrl(car), false, true);
   const { nodes, show, dress, paintwork } = useMemo(() => prepare(scene, car), [scene, car]);
@@ -128,6 +136,13 @@ export function Car({ car, rain, build, original, still, opened, lights, spots, 
   const pose = useRef<Pose>(null);
   const wasOriginal = useRef(original);
   const glide = useRef<Glide>(null);
+  const rolling = useMotion((s) => s.on);
+  const ride = useRef<Ride>({ ...PARKED });
+  const run = useRef(0);
+  const frames = useRef(0);
+  const shownBy = useRef(-PAUSE / REVEAL);
+
+  useLayoutEffect(() => void (revealed.value = frontAt(shownBy.current)), []);
 
   useLayoutEffect(() => {
     installer.current ??= new Installer(shown);
@@ -147,18 +162,33 @@ export function Car({ car, rain, build, original, still, opened, lights, spots, 
   }, [opened, still]);
 
   useLayoutEffect(() => {
-    show(pose.current!, hinges.current.amounts, lights, glide.current!.stance);
-  }, [show, shown, original, still, opened, lights]);
+    // parado, a carroceria volta à altura certa; as rodas ficam no ângulo em que pararam
+    if (!rolling) ride.current.shake = 0;
+    show(pose.current!, hinges.current.amounts, lights, glide.current!.stance, ride.current);
+  }, [show, shown, original, still, opened, lights, rolling]);
 
   useFrame(({ camera, size }, delta) => {
+    if (frames.current < 2 && ++frames.current === 2) onReady();
+    if (frames.current === 2 && !veiled && shownBy.current < 1) {
+      shownBy.current = still ? 1 : Math.min(1, shownBy.current + Math.min(delta, 0.05) / REVEAL);
+      revealed.value = frontAt(shownBy.current);
+      if (shownBy.current === 1) onShown();
+    }
     const moving = installer.current!.busy;
     if (moving) pose.current = installer.current!.tick(delta);
     paintwork.tick(delta);
-    if (moving || hinges.current.busy || glide.current!.busy) {
+    if (rolling) {
+      const step = Math.min(delta, 0.05);
+      run.current += step;
+      ride.current.roll = (ride.current.roll + ROLL * step) % (Math.PI * 2);
+      ride.current.shake = shakeAt(run.current);
+    }
+    const busy = moving || hinges.current.busy || glide.current!.busy;
+    if (busy) {
       hinges.current.tick(delta);
       glide.current!.tick(delta);
-      show(pose.current!, hinges.current.amounts, lights, glide.current!.stance);
     }
+    if (busy || rolling) show(pose.current!, hinges.current.amounts, lights, glide.current!.stance, ride.current);
 
     const body = nodes.get("body")!;
     for (const [id, el] of spots.current) {
@@ -182,8 +212,6 @@ export function Car({ car, rain, build, original, still, opened, lights, spots, 
     const name = touched(e.intersections, nodes);
     if (name) onPick(name);
   };
-
-  useEffect(onReady, [onReady]);
 
   // o React esconde o que sai de cena; o modelo fica em cache, então quem leva o esconderijo é o grupo, novo a cada montagem
   return (

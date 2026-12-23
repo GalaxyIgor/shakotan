@@ -1,0 +1,111 @@
+/* Página de escolha: três faixas de vinil preto, separadas pela listra branca inclinada da casa.
+   O carro passa por cima da listra; o número fica pintado no chão da faixa, como em grid de largada. */
+.choose { --lean: 10deg; --head: 84px; position: fixed; inset: 0; z-index: 20; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; background: var(--vinyl); color: var(--body); }
+.choose-head { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: env(safe-area-inset-top) 6px 0 16px; background: var(--body); color: var(--vinyl); }
+.choose-head button { margin-left: auto; font-size: 20px; }
+.choose-head button:hover { text-decoration: underline 2px; text-underline-offset: 5px; }
+.choose footer { position: relative; z-index: 2; padding-block: 8px max(8px, env(safe-area-inset-bottom)); background: var(--vinyl); color: #c4c6ca; }
+.choose footer a:focus-visible { outline-color: var(--body); outline-offset: 1px; box-shadow: none; }
+
+/* --off: quanto a inclinação desloca o topo e a base de cada faixa, em relação ao meio dela */
+.lanes { --off: calc(50cqh * tan(var(--lean))); container-type: size; display: flex; min-height: 0; }
+.lane { position: relative; flex: 1 1 0; min-width: 0; padding: 0; text-align: left; transform: skewX(calc(var(--lean) * -1)); transition: flex-grow 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.lane:focus-visible { outline: none; box-shadow: none; }
+.lane-back { position: absolute; inset: 0; overflow: hidden; }
+.lane + .lane .lane-back { border-left: 6px solid var(--body); }
+/* a primeira e a última faixa seguem até a borda da tela */
+.lane:first-child .lane-back { left: -20vh; }
+.lane:last-child .lane-back { right: -20vh; }
+.lane-back b { position: absolute; right: 0; left: 0; top: 8%; margin-left: calc(var(--off) * -0.6); text-align: center; font: 400 min(15vw, 34vh)/1 var(--poster); letter-spacing: -0.03em; color: #3a3c41; transition: color 0.2s; }
+.lane:first-child .lane-back b { left: 20vh; }
+.lane:last-child .lane-back b { right: 20vh; }
+.lane img { position: absolute; left: 50%; top: 55%; width: 94%; height: auto; pointer-events: none; transform: translate(-50%, -50%) skewX(var(--lean)); transition: filter 0.2s; }
+.lane img[hidden] { display: none; }
+.lane-text { position: absolute; left: 0; bottom: 0; display: grid; justify-items: start; gap: 6px; padding: 0 0 22px 34px; transform: skewX(var(--lean)); transform-origin: left bottom; }
+/* a primeira se alinha ao título da página */
+.lane:first-child .lane-text { left: var(--off); padding-left: 32px; }
+.lane-name { position: relative; z-index: 0; padding: 8px 14px 9px; margin-left: -14px; font: 400 clamp(22px, 2.7vw, 40px)/1 var(--poster); word-spacing: 0.12em; white-space: nowrap; }
+.lane-name::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--slant)) scaleX(0); transform-origin: left; background: var(--body); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.lane-price { font: 400 16px/1.2 Barlow, sans-serif; color: #d5d7da; }
+.lane-price b { font: 700 22px/1 var(--title); color: var(--body); white-space: nowrap; }
+
+/* o carro que está no configurador */
+.lane[aria-current] .lane-back b { color: var(--on); }
+
+/* faixa em vista: cresce, acende o número e ganha o adesivo branco no nome */
+.lane:focus-visible, .lanes:not(:has(:focus-visible)) .lane:active { flex-grow: 1.4; }
+.lane:focus-visible .lane-name, .lane:active .lane-name { color: var(--vinyl); }
+.lane:is(:focus-visible, :active) .lane-name::before { transform: skewX(var(--slant)); }
+.lane:not([aria-current]):is(:focus-visible, :active) .lane-back b { color: #7d8087; }
+@media (hover: hover) {
+  .lane:hover { flex-grow: 1.4; }
+  .lane:hover .lane-name { color: var(--vinyl); }
+  .lane:hover .lane-name::before { transform: skewX(var(--slant)); }
+  .lane:not([aria-current]):hover .lane-back b { color: #7d8087; }
+  .lanes:has(.lane:hover) .lane:not(:hover) img { filter: brightness(0.45); }
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  /* a mesma faixa de para-brisa do configurador */
+  .choose-head { min-height: var(--head); margin-bottom: calc(40px - var(--head)); padding-inline: 32px 28px; background: none; pointer-events: none; }
+  .choose-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--body); clip-path: polygon(0 0, 100% 0, 100% 40px, 548px 40px, 534px 100%, 0 100%); }
+  .choose-head .motto { padding-left: 48px; }
+  .choose-head button { align-self: start; min-height: 40px; padding-block: 6px; pointer-events: auto; }
+  .choose footer { padding-inline: 32px; }
+}
+
+/* celular em pé: faixas empilhadas, nome à esquerda e carro à direita */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
+  .choose { --lean: 4deg; }
+  .lanes { flex-direction: column; }
+  .lane { min-height: 0; width: 100%; transform: skewY(calc(var(--lean) * -1)); }
+  .lane + .lane .lane-back { border-left: 0; border-top: 5px solid var(--body); }
+  .lane:first-child .lane-back { left: 0; top: -12vw; }
+  .lane:last-child .lane-back { right: 0; bottom: -12vw; }
+  .lane .lane-back b { left: 12px; right: auto; top: 6px; margin: 0; font-size: min(30vw, 15dvh); }
+  .lane:first-child .lane-back b { left: 12px; top: calc(12vw + 6px); }
+  .lane:last-child .lane-back b { right: auto; }
+  .lane img { left: auto; right: 2%; top: 46%; width: min(64%, 36dvh); transform: translateY(-50%) skewY(var(--lean)); }
+  /* em pé, a inclinação baixa o lado esquerdo da faixa */
+  .lane .lane-text, .lane:first-child .lane-text { left: 0; bottom: calc(50cqw * tan(var(--lean))); gap: 0; padding: 0 0 6px 16px; transform: skewY(var(--lean)); }
+  .lane-name { padding: 5px 10px 6px; margin-left: -10px; font-size: clamp(20px, 6.2vw, 34px); }
+  .lane-price { font-size: 15px; }
+  .lane-price b { font-size: 19px; }
+}
+/* celular deitado: três colunas baixas */
+@media (orientation: landscape) and (max-height: 559px) and (min-width: 640px) {
+  .choose-head { min-height: 46px; }
+  .lane-text { gap: 0; padding: 0 0 8px 24px; }
+  .lane:first-child .lane-text { padding-left: 16px; }
+  .lane img { top: 44%; width: 88%; }
+  .lane-name { font-size: 22px; }
+  .lane-price { font-size: 14px; }
+  .lane-price b { font-size: 18px; }
+  .choose footer { padding-block: 4px; font-size: 11.5px; }
+}
+
+/* ao abrir, os carros entram na faixa um atrás do outro */
+@media (prefers-reduced-motion: no-preference) {
+  .lane img { animation: arrive 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+  .lane:nth-child(2) img { animation-delay: 0.08s; }
+  .lane:nth-child(n + 3) img { animation-delay: 0.16s; }
+  @keyframes arrive { from { opacity: 0; translate: 40% -14%; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane, .lane *, .lane-name::before { transition: none; }
+}
+
+/* a página desliza e leva atrás de si listras brancas inclinadas, da grossa à fina, que varrem a tela.
+   Elas ficam por baixo da página: o trecho preto à direita dá à borda reta dela a mesma inclinação. */
+.streaks { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .choose, .streaks { --band: calc(18vh + 40vmax); --out: calc(100vw + var(--band)); }
+  .streaks {
+    display: block; position: fixed; z-index: 19; inset: 0 auto 0 calc(9vh - var(--band)); width: var(--band); pointer-events: none; transform: skewX(-10deg);
+    background: linear-gradient(to left, var(--vinyl) 18vh, var(--body) 0 calc(18vh + 16vmax), #0000 0 calc(18vh + 19vmax), var(--body) 0 calc(18vh + 27vmax), #0000 0 calc(18vh + 30vmax), var(--body) 0 calc(18vh + 34vmax), #0000 0 calc(18vh + 37vmax), var(--body) 0);
+  }
+  [data-move="out"] { animation: page-out 0.75s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+  [data-move="in"] { animation: page-in 0.6s cubic-bezier(0.2, 0.7, 0.3, 1); }
+  @keyframes page-out { to { translate: var(--out); } }
+  @keyframes page-in { from { translate: var(--out); } }
+}

@@ -1,7 +1,7 @@
 import { GTR } from "../cars/gtr";
 import type { CarId } from "../cars/types";
 
-export type SlotId = "kit" | "bumper" | "diffuser" | "wing" | "fenders" | "headlights" | "taillights" | "wheels" | "suspension" | "exhaust";
+export type SlotId = "bumper" | "splitter" | "hood" | "fenders" | "sides" | "tail" | "diffuser" | "wing" | "headlights" | "taillights" | "wheels" | "suspension" | "exhaust";
 
 export type Option = {
   id: string;
@@ -14,6 +14,8 @@ export type Option = {
   raceOnly?: true;
   /** Preço que não está na página deste carro: de onde ele veio. */
   estimated?: string;
+  /** O site só vende esta peça no kit: com ele incompleto o preço é estimado, e isto diz de onde veio. */
+  kitOnly?: string;
 };
 
 export type Slot = { id: SlotId; label: string; options: Option[] };
